@@ -61,6 +61,18 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         emptyList()
     )
 
+    val alarmGroups = db.alarmDao().getAllGroups().stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
+
+    val alarmItems = db.alarmDao().getAllAlarms().stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
+
     init {
         // Automatically purge any one-time reminders that passed
         viewModelScope.launch {
@@ -131,6 +143,11 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun deleteNote(note: NoteEntity) {
         viewModelScope.launch {
+            note.imagePath?.let { path ->
+                try {
+                    java.io.File(path).delete()
+                } catch (_: Exception) {}
+            }
             db.noteDao().deleteNote(note)
         }
     }
@@ -138,6 +155,192 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     fun deleteReminder(reminder: ReminderEntity) {
         viewModelScope.launch {
             db.reminderDao().deleteReminder(reminder)
+        }
+    }
+
+    fun addCustomReminder(
+        context: Context,
+        task: String,
+        triggerMillis: Long,
+        repeatInterval: String = "NONE"
+    ) {
+        if (task.isBlank()) return
+        viewModelScope.launch {
+            val entity = ReminderEntity.createEncrypted(
+                taskDescription = task.trim(),
+                triggerTimeMillis = triggerMillis,
+                repeatInterval = repeatInterval
+            )
+            val id = db.reminderDao().insertReminder(entity)
+            com.pocketcore.assistant.receiver.AlarmReceiver.scheduleReminderAlarm(
+                context = context,
+                reminderId = id,
+                task = task.trim(),
+                triggerMillis = triggerMillis
+            )
+        }
+    }
+
+    fun saveOrUpdateNote(
+        existingNote: NoteEntity? = null,
+        title: String,
+        content: String,
+        isLocked: Boolean,
+        imagePath: String?
+    ) {
+        if (content.isBlank() && title.isBlank() && imagePath == null) return
+        viewModelScope.launch {
+            val encrypted = NoteEntity.createEncrypted(
+                content = content.trim(),
+                title = title.trim(),
+                isLocked = isLocked,
+                imagePath = imagePath
+            )
+            if (existingNote != null) {
+                db.noteDao().insertNote(
+                    encrypted.copy(id = existingNote.id, timestamp = System.currentTimeMillis())
+                )
+            } else {
+                db.noteDao().insertNote(encrypted)
+            }
+        }
+    }
+
+    fun copyImageToInternalStorage(context: Context, uri: android.net.Uri): String? {
+        return try {
+            val dir = java.io.File(context.filesDir, "note_images")
+            if (!dir.exists()) dir.mkdirs()
+            val destFile = java.io.File(dir, "note_img_${System.currentTimeMillis()}.jpg")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                destFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            destFile.absolutePath
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun hasNotePin(): Boolean {
+        val prefs = getApplication<Application>().getSharedPreferences("scout_prefs", Context.MODE_PRIVATE)
+        return !prefs.getString("note_lock_pin", null).isNullOrBlank()
+    }
+
+    fun setNotePin(pin: String) {
+        val prefs = getApplication<Application>().getSharedPreferences("scout_prefs", Context.MODE_PRIVATE)
+        val encrypted = com.pocketcore.assistant.data.security.SecurityHelper.encrypt(pin)
+        prefs.edit().putString("note_lock_pin", encrypted).apply()
+    }
+
+    fun verifyNotePin(pin: String): Boolean {
+        val prefs = getApplication<Application>().getSharedPreferences("scout_prefs", Context.MODE_PRIVATE)
+        val stored = prefs.getString("note_lock_pin", null) ?: return false
+        return com.pocketcore.assistant.data.security.SecurityHelper.decrypt(stored) == pin
+    }
+
+    fun createAlarmGroup(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            db.alarmDao().insertGroup(
+                com.pocketcore.assistant.data.entity.AlarmGroupEntity(name = name.trim(), isEnabled = true)
+            )
+        }
+    }
+
+    fun renameAlarmGroup(group: com.pocketcore.assistant.data.entity.AlarmGroupEntity, newName: String) {
+        if (newName.isBlank()) return
+        viewModelScope.launch {
+            db.alarmDao().updateGroup(group.copy(name = newName.trim()))
+        }
+    }
+
+    fun toggleAlarmGroup(context: Context, group: com.pocketcore.assistant.data.entity.AlarmGroupEntity, enabled: Boolean) {
+        viewModelScope.launch {
+            db.alarmDao().updateGroup(group.copy(isEnabled = enabled))
+            val alarms = db.alarmDao().getAlarmsForGroup(group.id)
+            alarms.forEach { alarm ->
+                if (enabled && alarm.isEnabled) {
+                    com.pocketcore.assistant.receiver.AlarmReceiver.scheduleGroupAlarm(
+                        context, alarm.id, alarm.hour, alarm.minute, alarm.repeatDays, alarm.label
+                    )
+                } else {
+                    com.pocketcore.assistant.receiver.AlarmReceiver.cancelGroupAlarm(context, alarm.id)
+                }
+            }
+        }
+    }
+
+    fun deleteAlarmGroup(context: Context, group: com.pocketcore.assistant.data.entity.AlarmGroupEntity) {
+        viewModelScope.launch {
+            val alarms = db.alarmDao().getAlarmsForGroup(group.id)
+            alarms.forEach { alarm ->
+                com.pocketcore.assistant.receiver.AlarmReceiver.cancelGroupAlarm(context, alarm.id)
+            }
+            db.alarmDao().deleteGroup(group)
+        }
+    }
+
+    fun saveAlarmItem(
+        context: Context,
+        existing: com.pocketcore.assistant.data.entity.AlarmItemEntity?,
+        groupId: Long?,
+        groupEnabled: Boolean,
+        hour: Int,
+        minute: Int,
+        label: String,
+        repeatDays: String,
+        isEnabled: Boolean
+    ) {
+        viewModelScope.launch {
+            val entity = existing?.copy(
+                hour = hour,
+                minute = minute,
+                label = label.trim(),
+                repeatDays = repeatDays,
+                isEnabled = isEnabled
+            ) ?: com.pocketcore.assistant.data.entity.AlarmItemEntity(
+                groupId = groupId,
+                hour = hour,
+                minute = minute,
+                label = label.trim(),
+                repeatDays = repeatDays,
+                isEnabled = isEnabled
+            )
+            val id = db.alarmDao().insertAlarm(entity)
+            val actualId = existing?.id ?: id
+            if (groupEnabled && isEnabled) {
+                com.pocketcore.assistant.receiver.AlarmReceiver.scheduleGroupAlarm(
+                    context, actualId, hour, minute, repeatDays, label.trim()
+                )
+            } else {
+                com.pocketcore.assistant.receiver.AlarmReceiver.cancelGroupAlarm(context, actualId)
+            }
+        }
+    }
+
+    fun toggleAlarmItem(
+        context: Context,
+        alarm: com.pocketcore.assistant.data.entity.AlarmItemEntity,
+        groupEnabled: Boolean,
+        enabled: Boolean
+    ) {
+        viewModelScope.launch {
+            db.alarmDao().updateAlarm(alarm.copy(isEnabled = enabled))
+            if (groupEnabled && enabled) {
+                com.pocketcore.assistant.receiver.AlarmReceiver.scheduleGroupAlarm(
+                    context, alarm.id, alarm.hour, alarm.minute, alarm.repeatDays, alarm.label
+                )
+            } else {
+                com.pocketcore.assistant.receiver.AlarmReceiver.cancelGroupAlarm(context, alarm.id)
+            }
+        }
+    }
+
+    fun deleteAlarmItem(context: Context, alarm: com.pocketcore.assistant.data.entity.AlarmItemEntity) {
+        viewModelScope.launch {
+            com.pocketcore.assistant.receiver.AlarmReceiver.cancelGroupAlarm(context, alarm.id)
+            db.alarmDao().deleteAlarm(alarm)
         }
     }
 }

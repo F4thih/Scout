@@ -1,6 +1,8 @@
 package com.pocketcore.assistant.data.dao
 
 import androidx.room.*
+import com.pocketcore.assistant.data.entity.AlarmGroupEntity
+import com.pocketcore.assistant.data.entity.AlarmItemEntity
 import com.pocketcore.assistant.data.entity.CommandLogEntity
 import com.pocketcore.assistant.data.entity.NoteEntity
 import com.pocketcore.assistant.data.entity.ReminderEntity
@@ -56,4 +58,40 @@ interface CommandLogDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLog(log: CommandLogEntity): Long
+}
+
+@Dao
+interface AlarmDao {
+    @Query("SELECT * FROM alarm_groups ORDER BY id ASC")
+    fun getAllGroups(): Flow<List<AlarmGroupEntity>>
+
+    @Query("SELECT * FROM alarm_items ORDER BY hour ASC, minute ASC")
+    fun getAllAlarms(): Flow<List<AlarmItemEntity>>
+
+    @Query("SELECT * FROM alarm_items WHERE groupId = :groupId")
+    suspend fun getAlarmsForGroup(groupId: Long): List<AlarmItemEntity>
+
+    @Query("SELECT * FROM alarm_items WHERE id = :id")
+    suspend fun getAlarmById(id: Long): AlarmItemEntity?
+
+    @Query("SELECT * FROM alarm_groups WHERE id = :id")
+    suspend fun getGroupById(id: Long): AlarmGroupEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertGroup(group: AlarmGroupEntity): Long
+
+    @Update
+    suspend fun updateGroup(group: AlarmGroupEntity)
+
+    @Delete
+    suspend fun deleteGroup(group: AlarmGroupEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAlarm(alarm: AlarmItemEntity): Long
+
+    @Update
+    suspend fun updateAlarm(alarm: AlarmItemEntity)
+
+    @Delete
+    suspend fun deleteAlarm(alarm: AlarmItemEntity)
 }

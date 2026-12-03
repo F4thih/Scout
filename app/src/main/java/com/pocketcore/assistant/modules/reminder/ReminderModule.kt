@@ -124,43 +124,8 @@ class ReminderModule : AssistantModule {
             )
         )
 
-        // Schedule exact alarm with AlarmManager
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            action = AlarmReceiver.ACTION_TRIGGER_REMINDER
-            putExtra(AlarmReceiver.EXTRA_REMINDER_ID, reminderId)
-            putExtra(AlarmReceiver.EXTRA_TASK_DESCRIPTION, parsed.task)
-        }
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            reminderId.toInt(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    alarmManager.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerEpochMillis,
-                        pendingIntent
-                    )
-                } else {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        triggerEpochMillis,
-                        pendingIntent
-                    )
-                }
-            } else {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerEpochMillis,
-                    pendingIntent
-                )
-            }
+            AlarmReceiver.scheduleReminderAlarm(context, reminderId, parsed.task, triggerEpochMillis)
 
             val formattedTime = parsed.triggerDateTime.format(dateTimeFormatter)
             val repeatSuffix = when (parsed.repeatInterval.uppercase()) {

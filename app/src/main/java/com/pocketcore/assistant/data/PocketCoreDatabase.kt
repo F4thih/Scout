@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.pocketcore.assistant.data.dao.AlarmDao
 import com.pocketcore.assistant.data.dao.CommandLogDao
 import com.pocketcore.assistant.data.dao.NoteDao
 import com.pocketcore.assistant.data.dao.ReminderDao
+import com.pocketcore.assistant.data.entity.AlarmGroupEntity
+import com.pocketcore.assistant.data.entity.AlarmItemEntity
 import com.pocketcore.assistant.data.entity.CommandLogEntity
 import com.pocketcore.assistant.data.entity.NoteEntity
 import com.pocketcore.assistant.data.entity.ReminderEntity
@@ -15,15 +18,18 @@ import com.pocketcore.assistant.data.entity.ReminderEntity
     entities = [
         NoteEntity::class,
         ReminderEntity::class,
-        CommandLogEntity::class
+        CommandLogEntity::class,
+        AlarmGroupEntity::class,
+        AlarmItemEntity::class
     ],
-    version = 4,
+    version = 7,
     exportSchema = false
 )
 abstract class PocketCoreDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun reminderDao(): ReminderDao
     abstract fun commandLogDao(): CommandLogDao
+    abstract fun alarmDao(): AlarmDao
 
     companion object {
         @Volatile

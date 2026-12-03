@@ -13,7 +13,10 @@ data class NoteEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val content: String,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val title: String = "",
+    val isLocked: Boolean = false,
+    val imagePath: String? = null
 ) {
     /**
      * Transparently decrypts the note content for UI rendering.
@@ -21,12 +24,28 @@ data class NoteEntity(
     val displayContent: String
         get() = SecurityHelper.decrypt(content)
 
+    /**
+     * Transparently decrypts the note title for UI rendering.
+     */
+    val displayTitle: String
+        get() = if (title.isBlank()) "" else SecurityHelper.decrypt(title)
+
     companion object {
         /**
-         * Creates a new NoteEntity with its content encrypted.
+         * Creates a new NoteEntity with its title and content encrypted.
          */
-        fun createEncrypted(content: String): NoteEntity {
-            return NoteEntity(content = SecurityHelper.encrypt(content))
+        fun createEncrypted(
+            content: String,
+            title: String = "",
+            isLocked: Boolean = false,
+            imagePath: String? = null
+        ): NoteEntity {
+            return NoteEntity(
+                content = SecurityHelper.encrypt(content),
+                title = if (title.isBlank()) "" else SecurityHelper.encrypt(title),
+                isLocked = isLocked,
+                imagePath = imagePath
+            )
         }
     }
 }
