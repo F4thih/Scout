@@ -447,52 +447,65 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                 )
                                 .pointerInput(isZoomPanMode) {
                                     if (isZoomPanMode) {
-                                        detectTransformGestures { _, pan, zoom, _ ->
+                                        detectTransformGestures(panZoomLock = false) { _, pan, zoom, _ ->
                                             val newScale = (zoomScale * zoom).coerceIn(1f, 4f)
                                             zoomScale = newScale
-                                            panOffset += pan
+                                            panOffset = if (newScale <= 1f) Offset.Zero else panOffset + pan
                                         }
                                     }
                                 }
-                                .pointerInput(bmp, activeTab, isZoomPanMode) {
-                                    detectTapGestures { offset ->
-                                        if (isZoomPanMode) return@detectTapGestures
-                                        if (activeTab == EditorTab.AUTO && !isProcessing) {
-                                            val bx = offset.x * bmp.width / size.width
-                                            val by = offset.y * bmp.height / size.height
-                                            isProcessing = true
-                                            statusMessage = "Running MobileSAM..."
-                                            scope.launch {
-                                                val (pts, msg) = ObjectSegmentationManager.segmentAtPoint(context, bmp, bx, by)
-                                                if (pts.isNotEmpty()) {
-                                                    redoPoints = emptyList()
-                                                    brushPoints = brushPoints + pts
+                                .then(
+                                    if (isZoomPanMode) {
+                                        Modifier.pointerInput(Unit) {
+                                            detectTapGestures(
+                                                onDoubleTap = {
+                                                    zoomScale = 1f
+                                                    panOffset = Offset.Zero
                                                 }
-                                                statusMessage = msg
-                                                isProcessing = false
-                                            }
+                                            )
                                         }
-                                    }
-                                }
-                                .pointerInput(bmp, activeTab, isDeselectMode, brushSize, isZoomPanMode) {
-                                    detectDragGestures(
-                                        onDragStart = { offset ->
-                                            if (isZoomPanMode) return@detectDragGestures
-                                            if (activeTab == EditorTab.ERASE) {
-                                                val bx = offset.x * bmp.width / size.width
-                                                val by = offset.y * bmp.height / size.height
-                                                if (isDeselectMode) {
-                                                    val rSq = brushSize * brushSize
-                                                    brushPoints = brushPoints.filterNot { (px, py) ->
-                                                        val dx = px - bx; val dy = py - by
-                                                        dx * dx + dy * dy <= rSq
+                                    } else {
+                                        Modifier.pointerInput(bmp, activeTab) {
+                                            detectTapGestures { offset ->
+                                                if (activeTab == EditorTab.AUTO && !isProcessing) {
+                                                    val bx = offset.x * bmp.width / size.width
+                                                    val by = offset.y * bmp.height / size.height
+                                                    isProcessing = true
+                                                    statusMessage = "Running MobileSAM..."
+                                                    scope.launch {
+                                                        val (pts, msg) = ObjectSegmentationManager.segmentAtPoint(context, bmp, bx, by)
+                                                        if (pts.isNotEmpty()) {
+                                                            redoPoints = emptyList()
+                                                            brushPoints = brushPoints + pts
+                                                        }
+                                                        statusMessage = msg
+                                                        isProcessing = false
                                                     }
-                                                } else {
-                                                    redoPoints = emptyList()
-                                                    brushPoints = brushPoints + (bx to by)
                                                 }
                                             }
-                                        },
+                                        }
+                                    }
+                                )
+                                .then(
+                                    if (isZoomPanMode) Modifier
+                                    else Modifier.pointerInput(bmp, activeTab, isDeselectMode, brushSize) {
+                                        detectDragGestures(
+                                            onDragStart = { offset ->
+                                                if (activeTab == EditorTab.ERASE) {
+                                                    val bx = offset.x * bmp.width / size.width
+                                                    val by = offset.y * bmp.height / size.height
+                                                    if (isDeselectMode) {
+                                                        val rSq = brushSize * brushSize
+                                                        brushPoints = brushPoints.filterNot { (px, py) ->
+                                                            val dx = px - bx; val dy = py - by
+                                                            dx * dx + dy * dy <= rSq
+                                                        }
+                                                    } else {
+                                                        redoPoints = emptyList()
+                                                        brushPoints = brushPoints + (bx to by)
+                                                    }
+                                                }
+                                            },
                                         onDrag = { change, _ ->
                                             if (isZoomPanMode) return@detectDragGestures
                                             if (activeTab == EditorTab.ERASE) {
@@ -512,6 +525,7 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                         }
                                     )
                                 }
+                                )
                         ) {
                             drawImage(
                                 image = bmp.asImageBitmap(),
