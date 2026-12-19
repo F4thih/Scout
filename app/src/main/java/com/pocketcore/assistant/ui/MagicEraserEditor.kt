@@ -446,10 +446,12 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                     translationY = panOffset.y
                                 )
                                 .pointerInput(isZoomPanMode) {
-                                    detectTransformGestures { _, pan, zoom, _ ->
-                                        val newScale = (zoomScale * zoom).coerceIn(1f, 4f)
-                                        zoomScale = newScale
-                                        panOffset = if (newScale <= 1f && !isZoomPanMode) Offset.Zero else panOffset + pan
+                                    if (isZoomPanMode) {
+                                        detectTransformGestures { _, pan, zoom, _ ->
+                                            val newScale = (zoomScale * zoom).coerceIn(1f, 4f)
+                                            zoomScale = newScale
+                                            panOffset += pan
+                                        }
                                     }
                                 }
                                 .pointerInput(bmp, activeTab, isZoomPanMode) {
@@ -492,6 +494,7 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                             }
                                         },
                                         onDrag = { change, _ ->
+                                            if (isZoomPanMode) return@detectDragGestures
                                             if (activeTab == EditorTab.ERASE) {
                                                 change.consume()
                                                 val bx = change.position.x * bmp.width / size.width
