@@ -1719,6 +1719,31 @@ fun AppSettingsView(
             }
         }
 
+        // Tile 3: Data Backup & Restore
+        item {
+            ScoutActionRow(
+                icon = Icons.Default.Save,
+                title = "Backup & Restore",
+                subtitle = "Export or restore JSON",
+                onClick = { showBackupDialog = true }
+            )
+        }
+
+        // Tile 4: Modules & Plugins Management
+        item {
+            val enabledCount = modules.count { FeatureRegistry.isModuleEnabled(it.id) }
+            ScoutActionRow(
+                icon = Icons.Default.Tune,
+                title = "Installed Modules",
+                subtitle = "$enabledCount of ${modules.size} enabled",
+                onClick = { showModulesDialog = true }
+            )
+        }
+
+        item {
+            ScoutSectionLabel("AI & DEVICE")
+        }
+
         // Inline AI Performance Profile Segmented Control
         item {
             var currentProfile by remember {
@@ -1738,27 +1763,20 @@ fun AppSettingsView(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    "Current: ${currentProfile.name} · ${com.pocketcore.assistant.core.ai.AiResourceCoordinator.getAvailableRamMb(context)} MB free",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
-        // Tile 3: Data Backup & Restore
         item {
             ScoutActionRow(
-                icon = Icons.Default.Save,
-                title = "Local Data Backup & Restore",
-                subtitle = "Export or restore encrypted notes and reminders via JSON",
-                onClick = { showBackupDialog = true }
-            )
-        }
-
-        // Tile 4: Modules & Plugins Management
-        item {
-            val enabledCount = modules.count { FeatureRegistry.isModuleEnabled(it.id) }
-            ScoutActionRow(
-                icon = Icons.Default.Tune,
-                title = "Installed Modules",
-                subtitle = "$enabledCount of ${modules.size} offline modules enabled",
-                onClick = { showModulesDialog = true }
+                icon = Icons.Default.AutoAwesome,
+                title = "Local AI Model",
+                subtitle = "Import · unload · remove · test",
+                onClick = { showLocalAiDialog = true }
             )
         }
 
