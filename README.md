@@ -72,4 +72,4 @@ AI models are **not** bundled inside the APK. Download the models below on your 
   3. Tap any object on the photo to select it, or tap **Find All**, then tap **Erase Selected**.
 
 ### AI Performance Profiles
-In **Settings → AI & Device → AI Performance Profile**, choose **Auto**, **Lite** (recommended for 3–4 GB RAM phones like Moto G05), **Balanced**, or **Advanced**.
+In **Settings → AI & Device → AI Performance Profile**, choose **Auto**, **Lite** (recommended for 3–4 GB RAM Phones), **Balanced**, or **Advanced**.
