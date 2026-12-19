@@ -270,31 +270,41 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
             containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
                 if (currentBitmap != null) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.background)
                     ) {
+                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                                .height(48.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             EditorTab.entries.forEach { tab ->
                                 val selected = activeTab == tab
-                                Surface(
-                                    onClick = { activeTab = tab },
-                                    shape = CircleShape,
-                                    color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .clickable { activeTab = tab }
                                 ) {
+                                    if (selected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(2.dp)
+                                                .align(Alignment.TopCenter)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                        )
+                                    }
                                     Text(
                                         text = tab.label,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                        fontSize = 11.sp,
+                                        modifier = Modifier.align(Alignment.Center),
+                                        fontSize = 12.sp,
                                         maxLines = 1,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -328,7 +338,8 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                             Surface(
                                 onClick = { showBefore = !showBefore },
                                 shape = CircleShape,
-                                color = if (showBefore) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                                color = if (showBefore) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             ) {
                                 Text(
                                     if (showBefore) "Before" else "After",
@@ -498,12 +509,12 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                     }
 
                     // Contextual Tool Panel for the selected bottom tab
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             when (activeTab) {
                                 EditorTab.ERASE -> {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -717,7 +728,6 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                 }
                             }
                         }
-                    }
                 }
             }
         }
