@@ -102,6 +102,7 @@ class AlarmRingActivity : ComponentActivity() {
                                 text = timeText,
                                 fontSize = 52.sp,
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -123,7 +124,7 @@ class AlarmRingActivity : ComponentActivity() {
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(58.dp),
+                                    .height(56.dp),
                                 shape = RoundedCornerShape(18.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
@@ -140,7 +141,7 @@ class AlarmRingActivity : ComponentActivity() {
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(54.dp),
+                                    .height(56.dp),
                                 shape = RoundedCornerShape(18.dp)
                             ) {
                                 Icon(Icons.Default.Snooze, contentDescription = null)

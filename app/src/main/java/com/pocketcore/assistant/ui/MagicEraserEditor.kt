@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -313,13 +315,13 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                 onClick = { undoPhotoEdit() },
                                 enabled = editUndoStack.isNotEmpty()
                             ) {
-                                Icon(Icons.Default.Undo, contentDescription = "Undo Edit")
+                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo Edit")
                             }
                             IconButton(
                                 onClick = { redoPhotoEdit() },
                                 enabled = editRedoStack.isNotEmpty()
                             ) {
-                                Icon(Icons.Default.Redo, contentDescription = "Redo Edit")
+                                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo Edit")
                             }
                             Surface(
                                 onClick = { showBefore = !showBefore },
