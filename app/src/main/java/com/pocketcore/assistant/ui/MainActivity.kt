@@ -267,30 +267,14 @@ fun MainAssistantScreen(
                 3 -> {
                     var toolsSubTab by remember { mutableStateOf(0) } // 0=Reminders, 1=Alarms, 2=AI & Photo Tools
                     Column(modifier = Modifier.fillMaxSize()) {
-                        Row(
+                        ScoutSegmented(
+                            options = listOf("Reminders", "Alarms", "Photo & AI"),
+                            selectedIndex = toolsSubTab,
+                            onSelect = { toolsSubTab = it },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf("Reminders", "Alarms", "Photo & AI").forEachIndexed { idx, label ->
-                                Surface(
-                                    onClick = { toolsSubTab = idx },
-                                    shape = CircleShape,
-                                    color = if (toolsSubTab == idx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Box(modifier = Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                                        Text(
-                                            label,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            color = if (toolsSubTab == idx) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                         Box(modifier = Modifier.weight(1f)) {
                             when (toolsSubTab) {
                                 0 -> RemindersListView(
@@ -738,42 +722,12 @@ fun RemindersListView(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Upcoming / Completed Pill Tabs (matching Reference)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    onClick = { selectedFilter = 0 },
-                    shape = CircleShape,
-                    color = if (selectedFilter == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            "Upcoming",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (selectedFilter == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Surface(
-                    onClick = { selectedFilter = 1 },
-                    shape = CircleShape,
-                    color = if (selectedFilter == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            "Completed",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (selectedFilter == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+            ScoutSegmented(
+                options = listOf("Upcoming", "Completed"),
+                selectedIndex = selectedFilter,
+                onSelect = { selectedFilter = it },
+                modifier = Modifier.fillMaxWidth()
+            )
         // Search bar
         OutlinedTextField(
             value = searchQuery,
@@ -903,20 +857,25 @@ fun AddReminderDialog(
     var repeatInterval by remember { mutableStateOf("NONE") }
     val sdf = remember { SimpleDateFormat("EEE, MMM dd • hh:mm a", Locale.getDefault()) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("New Reminder", fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = task,
-                    onValueChange = { task = it },
-                    label = { Text("What should I remind you?") },
-                    placeholder = { Text("e.g., Call Mom") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
-                )
+    ScoutSheet(
+        title = "New Reminder",
+        onDismiss = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = task,
+                onValueChange = { task = it },
+                label = { Text("What should I remind you?") },
+                placeholder = { Text("e.g., Call Mom") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
+            )
 
                 Text(
                     "When: ${sdf.format(Date(selectedMillis))}",
@@ -992,29 +951,30 @@ fun AddReminderDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf("NONE" to "Once", "DAILY" to "Daily", "WEEKLY" to "Weekly").forEach { (value, label) ->
-                        FilterChip(
+                        ScoutChip(
+                            text = label,
                             selected = repeatInterval == value,
-                            onClick = { repeatInterval = value },
-                            label = { Text(label, fontSize = 11.sp) }
+                            onClick = { repeatInterval = value }
                         )
                     }
                 }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(task, selectedMillis, repeatInterval) },
-                enabled = task.isNotBlank()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    Text("Cancel")
+                }
+                ScoutPrimaryButton(
+                    text = "Save",
+                    onClick = { onConfirm(task, selectedMillis, repeatInterval) },
+                    enabled = task.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -2666,31 +2626,40 @@ fun AlarmEditorDialog(
         SimpleDateFormat("hh:mm a", Locale.getDefault()).format(cal.time)
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            val suffix = if (groupName != null) " ($groupName)" else ""
-            Text(if (existing == null) "Add Alarm$suffix" else "Edit Alarm$suffix", fontWeight = FontWeight.Bold)
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = {
-                        android.app.TimePickerDialog(
-                            context,
-                            { _, h, m -> hour = h; minute = m },
-                            hour,
-                            minute,
-                            false
-                        ).show()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+    val suffix = if (groupName != null) " ($groupName)" else ""
+    ScoutSheet(
+        title = if (existing == null) "Add Alarm$suffix" else "Edit Alarm$suffix",
+        onDismiss = onDismiss
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(
+                onClick = {
+                    android.app.TimePickerDialog(
+                        context,
+                        { _, h, m -> hour = h; minute = m },
+                        hour,
+                        minute,
+                        false
+                    ).show()
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Time: $formattedTime", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = formattedTime,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Icon(Icons.Default.Schedule, contentDescription = "Pick time", tint = MaterialTheme.colorScheme.primary)
                 }
+            }
 
                 OutlinedTextField(
                     value = label,
@@ -2730,20 +2699,23 @@ fun AlarmEditorDialog(
                         }
                     }
                 }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                ScoutPrimaryButton(
+                    text = "Save",
+                    onClick = {
+                        val repeatStr = selectedDays.sorted().joinToString(",")
+                        onSave(hour, minute, label, repeatStr)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val repeatStr = selectedDays.sorted().joinToString(",")
-                onSave(hour, minute, label, repeatStr)
-            }) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
-    )
+    }
 }
 
 @Composable
@@ -2817,42 +2789,34 @@ fun AiHubView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "AI Studio",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                com.pocketcore.assistant.ui.components.ScoutStatusPill(
+                ScoutSectionLabel("PHOTO & AI TOOLS")
+                ScoutStatusPill(
                     text = currentModelName ?: "No Model",
-                    isActive = currentModelName != null
+                    active = currentModelName != null
                 )
             }
         }
 
         item {
-            // Prominent Open Document Card (Reference Document Studio)
-            Surface(
-                onClick = onOpenSummarizer,
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 26.dp, horizontal = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Default.FolderOpen, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(34.dp))
-                    Text("Open Document", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("PDF, DOCX, PPTX, XLSX & more", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            ScoutActionRow(
+                icon = Icons.Default.AutoFixHigh,
+                title = "Magic Eraser (Offline)",
+                subtitle = "Remove unwanted objects or text from photos",
+                onClick = onOpenMagicEraser
+            )
         }
 
         item {
-            SettingsNavigationTile(
+            ScoutActionRow(
+                icon = Icons.Default.Description,
+                title = "Document Summarizer",
+                subtitle = "Open PDF, DOCX, PPTX, XLSX, TXT, or CSV",
+                onClick = onOpenSummarizer
+            )
+        }
+
+        item {
+            ScoutActionRow(
                 icon = Icons.Default.AutoAwesome,
                 title = "Local AI Model (Offline)",
                 subtitle = if (isImportingModel) "Importing model..."
@@ -2862,25 +2826,7 @@ fun AiHubView(
         }
 
         item {
-            SettingsNavigationTile(
-                icon = Icons.Default.AutoFixHigh,
-                title = "Magic Eraser (Offline)",
-                subtitle = "Brush over unwanted objects or text in photos to erase them",
-                onClick = onOpenMagicEraser
-            )
-        }
-
-        item {
-            SettingsNavigationTile(
-                icon = Icons.Default.Description,
-                title = "Document Summarizer",
-                subtitle = "Open PDF, DOCX, PPTX, XLSX, TXT, or CSV in Document Studio",
-                onClick = onOpenSummarizer
-            )
-        }
-
-        item {
-            SettingsNavigationTile(
+            ScoutActionRow(
                 icon = Icons.Default.Layers,
                 title = "Image Inpainting AI (ONNX)",
                 subtitle = currentInpaintModel ?: "Optional LaMa .onnx model (using built-in fallback)",
@@ -2889,7 +2835,7 @@ fun AiHubView(
         }
 
         item {
-            SettingsNavigationTile(
+            ScoutActionRow(
                 icon = Icons.Default.Speed,
                 title = "AI Performance Profile",
                 subtitle = "Current: ${currentProfile.name} (${com.pocketcore.assistant.core.ai.AiResourceCoordinator.getAvailableRamMb(context)} MB free RAM)",
@@ -2898,7 +2844,7 @@ fun AiHubView(
         }
 
         item {
-            SettingsNavigationTile(
+            ScoutActionRow(
                 icon = Icons.Default.BugReport,
                 title = "Test Local AI Model",
                 subtitle = if (isTestingModel) "Running diagnostic..." else "Verify .task file, SHA-256, RAM & MediaPipe init",
