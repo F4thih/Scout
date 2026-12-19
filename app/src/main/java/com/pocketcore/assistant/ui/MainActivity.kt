@@ -1675,47 +1675,73 @@ fun AppSettingsView(
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
-                        Text("Scout", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("Scout", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                         Text("Quiet Intelligence", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("v1.4.0-llm", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
 
         item {
-            com.pocketcore.assistant.ui.components.ScoutSectionLabel("App Preferences")
+            ScoutSectionLabel("APP PREFERENCES")
         }
 
-        // Tile 1: Appearance / Theme
+        // Inline Theme Segmented Control
         item {
-            SettingsNavigationTile(
-                icon = Icons.Default.Palette,
-                title = "Appearance & Theme",
-                subtitle = when (uiState.themeMode) {
-                    ThemeMode.SYSTEM -> "System Default (Follow OS)"
-                    ThemeMode.DARK -> "Dark Theme"
-                    ThemeMode.LIGHT -> "Light Theme"
-                },
-                onClick = { showThemeDialog = true }
-            )
+            val themeOptions = listOf(ThemeMode.SYSTEM to "System", ThemeMode.DARK to "Dark", ThemeMode.LIGHT to "Light")
+            val themeIdx = themeOptions.indexOfFirst { it.first == uiState.themeMode }.coerceAtLeast(0)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Appearance & Theme", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
+                ScoutSegmented(
+                    options = themeOptions.map { it.second },
+                    selectedIndex = themeIdx,
+                    onSelect = { onSetThemeMode(themeOptions[it].first) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
-        // Tile 2: Assistant Trigger Behavior
+        // Inline Assistant Trigger Input Segmented Control
         item {
-            SettingsNavigationTile(
-                icon = Icons.Default.Assistant,
-                title = "Assistant Trigger Input",
-                subtitle = when (uiState.defaultInputMode) {
-                    DefaultInputMode.VOICE -> "Voice Recognition (Default)"
-                    DefaultInputMode.KEYBOARD -> "Keyboard Prompt (Direct Typing)"
-                },
-                onClick = { showInputModeDialog = true }
-            )
+            val inputOptions = listOf(DefaultInputMode.VOICE to "Voice", DefaultInputMode.KEYBOARD to "Keyboard")
+            val inputIdx = inputOptions.indexOfFirst { it.first == uiState.defaultInputMode }.coerceAtLeast(0)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Assistant Trigger Input", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
+                ScoutSegmented(
+                    options = inputOptions.map { it.second },
+                    selectedIndex = inputIdx,
+                    onSelect = { onSetDefaultInputMode(inputOptions[it].first) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // Inline AI Performance Profile Segmented Control
+        item {
+            var currentProfile by remember {
+                mutableStateOf(com.pocketcore.assistant.core.ai.AiResourceCoordinator.getProfile(context))
+            }
+            val profiles = com.pocketcore.assistant.core.ai.AiResourceCoordinator.AiProfile.entries
+            val profileIdx = profiles.indexOf(currentProfile).coerceAtLeast(0)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("AI Performance Profile", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
+                ScoutSegmented(
+                    options = profiles.map { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } },
+                    selectedIndex = profileIdx,
+                    onSelect = { idx ->
+                        val chosen = profiles[idx]
+                        com.pocketcore.assistant.core.ai.AiResourceCoordinator.setProfile(context, chosen)
+                        currentProfile = chosen
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         // Tile 3: Data Backup & Restore
         item {
-            SettingsNavigationTile(
+            ScoutActionRow(
                 icon = Icons.Default.Save,
                 title = "Local Data Backup & Restore",
                 subtitle = "Export or restore encrypted notes and reminders via JSON",
@@ -1726,7 +1752,7 @@ fun AppSettingsView(
         // Tile 4: Modules & Plugins Management
         item {
             val enabledCount = modules.count { FeatureRegistry.isModuleEnabled(it.id) }
-            SettingsNavigationTile(
+            ScoutActionRow(
                 icon = Icons.Default.Tune,
                 title = "Installed Modules",
                 subtitle = "$enabledCount of ${modules.size} offline modules enabled",
