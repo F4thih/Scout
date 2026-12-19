@@ -30,6 +30,16 @@ Scout bundles native C++ engines for **MediaPipe GenAI** (local LLM), **ONNX Run
 
 ---
 
+## Set Scout as Your Default Digital Assistant
+
+To launch Scout's Trigger Assistant overlay with your power button or corner swipe:
+
+1. Open your phone's **Settings**.
+2. Go to **Apps → Default apps → Digital assistant app** (on some phones: **Device assistance app**).
+3. Tap **Default digital assistant app** and select **Scout**.
+
+---
+
 ## Features
 
 - **Field Notes UI**: Editorial serif headings, warm dark & light themes, hairline list rows, and bottom navigation (`Home`, `AI`, `Library`, `Tools`).
