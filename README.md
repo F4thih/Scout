@@ -1,251 +1,58 @@
-<p align="center">
-  <h1 align="center">Scout</h1>
-  <p align="center">
-    <strong>A privacy-first, offline Android assistant — no internet, no tracking, no compromises.</strong>
-  </p>
-</p>
+# Scout — Offline Personal AI Assistant (`v1.4.0-llm`)
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-brightgreen.svg" alt="Platform: Android 8.0+">
-  <img src="https://img.shields.io/badge/Privacy-100%25%20Air--Gapped-red.svg" alt="Privacy: 100% Air-Gapped">
-  <img src="https://img.shields.io/badge/Kotlin-2.0-purple.svg" alt="Kotlin 2.0">
-  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-blue.svg" alt="Jetpack Compose Material 3">
-  <img src="https://img.shields.io/badge/Built%20With-AI%20Assistance-orange.svg" alt="Built with AI Assistance">
-</p>
+**Scout** is a 100% offline, privacy-first Android personal assistant. It declares **zero `INTERNET` permission** in its manifest—your notes, documents, photos, voice commands, and AI chats never leave your phone.
 
 ---
 
-## What is Scout?
+## Downloads (v1.4.0-llm)
 
-Scout is a native Android assistant built with **Kotlin** and **Jetpack Compose**. It runs entirely on your device with **zero internet permissions** — no data ever leaves your phone.
+| Build | Recommended For | Size | SHA-256 |
+|---|---|---|---|
+| **`scout-v1.4.0-llm-universal-release.apk`** *(Main Download)* | **Everyone** (supports both 64-bit ARM64 & 32-bit ARMv7 phones) | **177.17 MB** | `fd4b4d61c6c5081d98fa8081ae02c27c5dfd05971c6c454e64d693c85e108bba` |
+| `scout-v1.4.0-llm-arm64-v8a-release.apk` | Modern 64-bit Android phones (smaller download) | **62.28 MB** | `c0365726bd9d5927909d0d24ba82e5a3350c778eaa88b8b18f375675e7f03184` |
+| `scout-v1.4.0-llm-armeabi-v7a-release.apk` | Older 32-bit Android phones | **49.09 MB** | `c943e9b508c123a7a9717a5dcb96101bfc07aa812212d33bd91e3b26317d5569` |
 
-Designed for privacy enthusiasts and budget-friendly hardware alike, Scout is lightweight enough to run smoothly on entry-level Android devices while delivering voice-powered productivity without background battery drain.
+> **Not sure which one to pick?** Download **`scout-v1.4.0-llm-universal-release.apk`**.
 
----
-
-## ✨ Features
-
-### 🛡️ Air-Gapped Privacy
-- **Zero internet permissions** — `android.permission.INTERNET` is intentionally absent from the manifest. Scout physically cannot make network calls.
-- **All data stays local** — notes, reminders, and command history are stored in an encrypted on-device SQLite database via Room.
-- **Offline speech recognition** — uses Android's built-in `RecognizerIntent` with `EXTRA_PREFER_OFFLINE = true`, with a text-input fallback.
-
-### 🔋 Zero Background Battery Drain
-- **No background services, no wake-word listeners, no persistent daemons.**
-- Scout is completely dormant until you invoke it:
-  - 🔘 **Hardware assistant gesture / power key** — opens a transparent bottom-sheet overlay
-  - ⚡ **Quick Settings tile** — one pull, one tap
-  - 📱 **Home screen widget** — instant voice or text prompt
-
-### ⏰ Natural Language Reminders
-- **Relative times:** *"Remind me to check the oven in 2 minutes"*
-- **Absolute times:** *"Remind me to call Mom at 5pm"*
-- **Smart AM/PM inference:** saying *"at 5"* in the afternoon schedules 5:00 PM today
-- **Query reminders:** *"What are my reminders?"*, *"Reminders today"*, *"Any reminders at 9pm?"*
-- **Delete reminders:** *"Delete reminder call Mom"*, *"Remove reminder 1"*
-- **Tomorrow support:** *"Remind me to submit report tomorrow at 10am"*
-
-### 📝 Quick Notes
-- *"Note Buy milk and eggs"* — instantly saved to local storage
-- Searchable notes list with swipe-to-delete in the Notes tab
-
-### 🚀 App Launcher
-- *"Open Camera"*, *"Launch WhatsApp"* — fuzzy-matches against installed apps and launches them instantly
-
-### 🎨 Modern UI
-- **Material 3 + Material You** dynamic theming on Android 12+
-- **Dark / Light / System** theme toggle
-- **4-tab dashboard:** Command · Reminders · Notes · Modules
-- Clean, accessible design with search & filter bars
+### Why is the APK larger now?
+Scout bundles native C++ engines for **MediaPipe GenAI** (local LLM), **ONNX Runtime** (LaMa inpainting & MobileSAM segmentation), and **ML Kit Text Recognition** (offline OCR for scanned PDFs). The Universal APK includes native libraries for multiple CPU architectures so it works out of the box on almost any Android phone; the ARM64 and ARMv7 builds include only one architecture each to save space.
 
 ---
 
-## 📋 Command Reference
+## Beginner Installation Guide
 
-| Category | Example Command | What It Does |
-|---|---|---|
-| **Set Reminder** | *"Remind me to call Mom at 5pm"* | Schedules an exact alarm with notification |
-| **Relative Reminder** | *"Remind me to check mail in 30 minutes"* | Schedules from current time |
-| **Tomorrow Reminder** | *"Remind me to submit report tomorrow at 10am"* | Schedules for the next day |
-| **List Reminders** | *"What are my reminders?"* | Shows all upcoming reminders |
-| **Today's Reminders** | *"Reminders today"* | Filters to today only |
-| **Check Specific Time** | *"Any reminders at 9pm?"* | Checks a ±15 min window |
-| **Delete Reminder** | *"Delete reminder call Mom"* | Cancels alarm and removes record |
-| **Delete by Number** | *"Remove reminder 1"* | Removes by list position |
-| **Save Note** | *"Note Buy milk and eggs"* | Saves to local database |
-| **Take Note** | *"Take note Meeting at 3pm"* | Alternative note syntax |
-| **Open App** | *"Open Camera"* | Launches the matching app |
-| **Launch App** | *"Launch Calculator"* | Alternative launch syntax |
+1. **Download** `scout-v1.4.0-llm-universal-release.apk` from the GitHub Release page.
+2. **Open the `.apk` file** from your browser downloads or Files app.
+3. If prompted, tap **Settings** → enable **Allow from this source** (Install unknown apps) for your browser or Files app, then go back and tap **Install**.
+4. **Common issues**:
+   - *"App not installed as package appears to be invalid"*: Re-download the APK or use the **Universal** build.
+   - *"App not installed"*: Uninstall any older debug build (`com.pocketcore.assistant.debug`) if you are switching to the release build, or free up ~300 MB of storage.
 
 ---
 
-## 🏗️ Architecture
+## Features
 
-Scout uses a clean **modular plugin architecture**. Each feature is a self-contained module that implements the `AssistantModule` interface:
-
-```
-com.pocketcore.assistant/
-├── core/
-│   ├── AssistantModule.kt      # Plugin interface
-│   ├── CommandDispatcher.kt    # Routes input → matching module
-│   └── FeatureRegistry.kt     # Module registry
-├── modules/
-│   ├── reminder/
-│   │   ├── ReminderModule.kt   # Create, query, delete reminders
-│   │   └── ReminderParser.kt   # Natural language time parser
-│   ├── utility/
-│   │   ├── NoteModule.kt       # Quick notes
-│   │   └── AppLauncherModule.kt # Open installed apps
-│   └── template/
-│       └── ModuleTemplate.kt   # Starter template for new modules
-├── data/
-│   ├── PocketCoreDatabase.kt   # Room database (v3)
-│   ├── dao/AppDaos.kt          # Data access objects
-│   └── entity/                 # NoteEntity, ReminderEntity, CommandLogEntity
-├── ui/
-│   ├── MainActivity.kt         # Full dashboard (Jetpack Compose)
-│   ├── AssistantOverlayActivity.kt  # Transparent voice overlay
-│   ├── AssistantViewModel.kt   # UI state management
-│   └── theme/Theme.kt          # Material 3 theming
-├── receiver/AlarmReceiver.kt   # Scheduled alarm handler
-├── tile/PocketCoreTileService.kt # Quick Settings tile
-├── widget/PocketCoreWidgetProvider.kt # Home screen widget
-└── PocketCoreApp.kt            # Application entry + module registration
-```
-
-### Adding a New Module (5 minutes)
-
-1. Create a new Kotlin file implementing `AssistantModule`:
-```kotlin
-class CalculatorModule : AssistantModule {
-    override val id = "calc"
-    override val displayName = "Calculator"
-    override val description = "Evaluates math expressions offline"
-    override val priority = 75
-
-    override fun canHandle(input: String) =
-        input.trim().lowercase().startsWith("calc ")
-
-    override suspend fun execute(context: Context, input: String): CommandResult {
-        val expression = input.substringAfter("calc ").trim()
-        // Your offline logic here
-        return CommandResult(success = true, feedbackMessage = "Result: 42")
-    }
-}
-```
-
-2. Register it with one line in `PocketCoreApp.kt`:
-```kotlin
-FeatureRegistry.registerModule(CalculatorModule())
-```
-
-That's it — the module instantly works with voice, text, and appears in the Modules settings screen.
-
-See [`ModuleTemplate.kt`](app/src/main/java/com/pocketcore/assistant/modules/template/ModuleTemplate.kt) for a complete starter template.
+- **Field Notes UI**: Editorial serif headings, warm dark & light themes, hairline list rows, and bottom navigation (`Home`, `AI`, `Library`, `Tools`).
+- **Offline AI Studio**: Chat with an on-device Gemma model, stream replies, stop generation, copy, or save replies directly as Notes.
+- **Document Studio & Offline OCR**: Open PDF, DOCX, PPTX, XLSX, TXT, and CSV files. Includes page-by-page **Offline OCR** for scanned PDFs, **Quick Summary**, **Key Points**, and **Ask PDF**.
+- **Magic Eraser & Photo Editor**: Remove unwanted objects with **LaMa ONNX** inpainting and **MobileSAM** tap-to-select / **Find All** segmentation, plus **Move / Zoom** (`1x–4x` pinch & pan), **Crop**, **Adjust** (brightness, contrast, saturation), **Filters**, and **Undo/Redo**.
+- **Notes, Reminders & Alarms**: AES-256-GCM encrypted Notes with PIN lock and photo attachments; offline Reminders; Alarm groups with repeat days and full-screen Alarm Ring screen.
+- **Trigger Assistant Overlay**: Quick-launch overlay with **Pick Doc**, **Magic Eraser**, **Note**, and **Alarm** shortcuts.
+- **Backup & Restore**: Export and import encrypted notes and reminders as JSON.
 
 ---
 
-## 🔒 Permissions
+## AI Model Setup (Optional, Downloaded Separately)
 
-Scout requests the **absolute minimum** permissions needed to function. There are **no internet, camera, microphone, location, or contacts permissions**.
+AI models are **not** bundled inside the APK. Import them inside Scout via **Settings → AI & Device → Local AI Model** or **Tools → Photo & AI**:
 
-| Permission | Why It's Needed |
-|---|---|
-| `POST_NOTIFICATIONS` | Show reminder notifications when alarms fire |
-| `SCHEDULE_EXACT_ALARM` | Schedule precise reminder alarms via AlarmManager |
-| `USE_EXACT_ALARM` | Android 12+ requirement for exact alarm scheduling |
-| `RECEIVE_BOOT_COMPLETED` | Re-schedule reminders after device restart |
-| `VIBRATE` | Haptic feedback for notifications |
-| `QUERY_ALL_PACKAGES` | Discover installed apps for the App Launcher module |
+1. **Local LLM (Gemma 3 1B INT4)**:
+   - Source: [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT)
+   - Import the `.task` file via **Local AI Model → Import**.
+2. **Magic Eraser Inpainting (LaMa ONNX)**:
+   - Import a `512×512` `lama_fp32.onnx` model via **Tools → Photo & AI → Image Inpainting AI (ONNX)**.
+3. **Auto Object Selection (MobileSAM ONNX)**:
+   - Import `mobile_sam_image_encoder.onnx` and `sam_mask_decoder_single.onnx` inside **Magic Eraser → Auto**.
 
-> **Note:** Speech recognition uses the system's built-in `RecognizerIntent` — no microphone permission is needed because the OS handles audio capture in its own secure process.
-
----
-
-## 🛠️ Building from Source
-
-### Prerequisites
-- **JDK 17** (tested with Eclipse Adoptium 17.0.12)
-- **Android SDK** with API levels 26–35
-
-### Build the Debug APK
-
-```bash
-# Linux / macOS
-./gradlew assembleDebug
-
-# Windows (PowerShell)
-.\gradlew.bat assembleDebug
-```
-
-Output: `app/build/outputs/apk/debug/scout-v1.0.0-debug.apk`
-
-### Run Unit Tests
-
-```bash
-# Linux / macOS
-./gradlew testDebugUnitTest
-
-# Windows (PowerShell)
-.\gradlew.bat testDebugUnitTest
-```
-
----
-
-## 🤖 AI Disclosure — Vibe Coded
-
-> **Transparency Notice:** This project was **vibe coded** — developed through an interactive, conversational collaboration between a human developer and an AI coding assistant (Google Antigravity / Gemini).
->
-> The human developer directed the vision, requirements, and design decisions. The AI assistant helped write code, debug issues, suggest architectural patterns, and generate documentation.
->
-> **What this means:**
-> - ✅ All code has been reviewed and tested by the human developer
-> - ✅ The app works as described and has been verified on real hardware
-> - ✅ No AI models run inside the app — it remains fully offline and private
-> - ✅ This disclosure is provided in the spirit of responsible AI use and open-source transparency
->
-> We believe in being upfront about how software is built. Vibe coding is a legitimate and increasingly common development practice, and we're proud to be transparent about it.
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Recurring reminders (*"Remind me every Monday at 9am"*)
-- [ ] Offline calculator module
-- [ ] Clipboard history manager
-- [ ] Offline dictionary / thesaurus lookup
-- [ ] Tasker / automation integration
-- [ ] Export notes and reminders as `.txt` / `.csv`
-- [ ] Localization (multi-language support)
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Whether it's a bug fix, new module, UI improvement, or documentation update — we appreciate your help.
-
-1. **Fork** the repository
-2. **Create a feature branch:** `git checkout -b feature/my-new-module`
-3. **Commit your changes:** `git commit -m "Add calculator module"`
-4. **Push to the branch:** `git push origin feature/my-new-module`
-5. **Open a Pull Request**
-
-Please see [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-
----
-
-## 📄 License
-
-This project is open-source under the [MIT License](LICENSE).
-
-```
-MIT License — Copyright (c) 2026 Scout Project Authors
-```
-
----
-
-<p align="center">
-  <strong>Scout</strong> — Your phone. Your data. Your assistant.<br>
-  <sub>No cloud. No tracking. No compromises.</sub>
-</p>
+### AI Performance Profiles
+In **Settings → AI & Device → AI Performance Profile**, choose **Auto**, **Lite** (recommended for 3–4 GB RAM phones like Moto G05), **Balanced**, or **Advanced**.

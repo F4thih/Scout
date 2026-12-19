@@ -25,6 +25,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -48,10 +49,19 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
+        }
+    }
     applicationVariants.all {
         outputs.all {
             val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output?.outputFileName = "scout-v${defaultConfig.versionName}-${name}.apk"
+            val abi = output?.getFilter(com.android.build.OutputFile.ABI) ?: "universal"
+            output?.outputFileName = "scout-v${defaultConfig.versionName}-${abi}-${buildType.name}.apk"
         }
     }
     packaging {
