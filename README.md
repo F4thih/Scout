@@ -44,15 +44,32 @@ Scout bundles native C++ engines for **MediaPipe GenAI** (local LLM), **ONNX Run
 
 ## AI Model Setup (Optional, Downloaded Separately)
 
-AI models are **not** bundled inside the APK. Import them inside Scout via **Settings → AI & Device → Local AI Model** or **Tools → Photo & AI**:
+AI models are **not** bundled inside the APK. Download the models below on your phone, then import them inside Scout:
 
-1. **Local LLM (Gemma 3 1B INT4)**:
-   - Source: [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT)
-   - Import the `.task` file via **Local AI Model → Import**.
-2. **Magic Eraser Inpainting (LaMa ONNX)**:
-   - Import a `512×512` `lama_fp32.onnx` model via **Tools → Photo & AI → Image Inpainting AI (ONNX)**.
-3. **Auto Object Selection (MobileSAM ONNX)**:
-   - Import `mobile_sam_image_encoder.onnx` and `sam_mask_decoder_single.onnx` inside **Magic Eraser → Auto**.
+### 1. Offline AI Studio & PDF Summarizer (Gemma 3 1B)
+- **Model**: `gemma3-1b-it-int4.task` (~529 MB, INT4 quantized for 3–4 GB RAM phones)
+- **Direct Download**: [gemma3-1b-it-int4.task (Hugging Face)](https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.task?download=true) *(or browse [litert-community/Gemma3-1B-IT](https://huggingface.co/litert-community/Gemma3-1B-IT))*
+- **How to set up**:
+  1. Open Scout → **Settings** (top-right gear) → **AI & Device** → **Local AI Model**.
+  2. Tap **Import Model (.task)** and select `gemma3-1b-it-int4.task`.
+  3. Tap **Test Local AI Model** in **Tools → Photo & AI** to verify it loads cleanly.
+  4. Use **AI** tab for chat, or **Library → Documents → Open** for **Quick Summary**, **Key Points**, and **Ask PDF** (with **Run OCR** for scanned PDFs).
+
+### 2. Magic Eraser — AI Inpainting (LaMa ONNX)
+- **Model**: `lama_fp32.onnx` (~196 MB, `512×512` input)
+- **Direct Download**: [lama_fp32.onnx (Hugging Face — Carve/LaMa-ONNX)](https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx?download=true)
+- **How to set up**:
+  1. Open Scout → **Tools → Photo & AI → Image Inpainting AI (ONNX)**.
+  2. Tap **Import ONNX Model** and select `lama_fp32.onnx`.
+  3. Open **Magic Eraser**, pick a photo, brush over an object (or use **Auto**), and tap **Erase**.
+
+### 3. Magic Eraser — Auto Object Selection (MobileSAM ONNX)
+- **Models**: `mobile_sam_image_encoder.onnx` and `sam_mask_decoder_single.onnx`
+- **Source**: Exported from [ChaoningZhang/MobileSAM](https://github.com/ChaoningZhang/MobileSAM)
+- **How to set up**:
+  1. Open **Magic Eraser**, pick a photo, and switch to the **Auto** tab.
+  2. Import `mobile_sam_image_encoder.onnx` (**Encoder**) and `sam_mask_decoder_single.onnx` (**Decoder**).
+  3. Tap any object on the photo to select it, or tap **Find All**, then tap **Erase Selected**.
 
 ### AI Performance Profiles
 In **Settings → AI & Device → AI Performance Profile**, choose **Auto**, **Lite** (recommended for 3–4 GB RAM phones like Moto G05), **Balanced**, or **Advanced**.
