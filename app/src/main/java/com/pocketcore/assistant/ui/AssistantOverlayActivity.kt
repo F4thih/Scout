@@ -476,8 +476,8 @@ fun OverlayBottomSheet(
                         listOf(
                             Triple("Pick Doc", 2, "pick_doc_overlay"),
                             Triple("Magic Eraser", 3, "magic_eraser"),
-                            Triple("Note", 2, null),
-                            Triple("Alarm", 3, null)
+                            Triple("Note", 2, "notes"),
+                            Triple("Alarm", 3, "alarms")
                         ).forEach { (label, tabIndex, toolName) ->
                             AssistChip(
                                 onClick = {

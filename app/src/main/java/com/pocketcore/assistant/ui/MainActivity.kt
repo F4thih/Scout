@@ -265,7 +265,7 @@ fun MainAssistantScreen(
                     }
                 )
                 3 -> {
-                    var toolsSubTab by remember { mutableStateOf(0) } // 0=Reminders, 1=Alarms, 2=AI & Photo Tools
+                    var toolsSubTab by remember { mutableStateOf(if (initialTool == "alarms") 1 else 0) } // 0=Reminders, 1=Alarms, 2=AI & Photo Tools
                     Column(modifier = Modifier.fillMaxSize()) {
                         ScoutSegmented(
                             options = listOf("Reminders", "Alarms", "Photo & AI"),
