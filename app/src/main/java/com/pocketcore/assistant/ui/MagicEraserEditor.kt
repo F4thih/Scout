@@ -77,6 +77,7 @@ fun MagicEraserEditorDialog(onDismiss: () -> Unit) {
     var currentBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var brushPoints by remember { mutableStateOf<List<Pair<Float, Float>>>(emptyList()) }
     var redoPoints by remember { mutableStateOf<List<Pair<Float, Float>>>(emptyList()) }
+val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
     var detectedObjects by remember { mutableStateOf<List<com.pocketcore.assistant.core.ai.DetectedObjectMask>>(emptyList()) }
     var selectedObjectIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var zoomScale by remember { mutableStateOf(1f) }
@@ -467,7 +468,7 @@ fun MagicEraserEditorDialog(onDismiss: () -> Unit) {
                                 val radiusPx = brushSize * size.width / bmp.width
                                 brushPoints.forEach { (bx, by) ->
                                     drawCircle(
-                                        color = Color(0x88FF5252),
+                                        color = brushOverlayColor,
                                         radius = radiusPx,
                                         center = Offset(
                                             bx * size.width / bmp.width,
@@ -516,7 +517,7 @@ fun MagicEraserEditorDialog(onDismiss: () -> Unit) {
                                                 },
                                                 enabled = brushPoints.isNotEmpty(),
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                            ) { Text("Undo", fontSize = 11.sp) }
+                                            ) { Text("Undo stroke", fontSize = 12.sp) }
                                             TextButton(
                                                 onClick = {
                                                     if (redoPoints.isNotEmpty()) {
@@ -526,7 +527,7 @@ fun MagicEraserEditorDialog(onDismiss: () -> Unit) {
                                                 },
                                                 enabled = redoPoints.isNotEmpty(),
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                            ) { Text("Redo", fontSize = 11.sp) }
+                                            ) { Text("Redo stroke", fontSize = 12.sp) }
                                         }
                                     }
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
