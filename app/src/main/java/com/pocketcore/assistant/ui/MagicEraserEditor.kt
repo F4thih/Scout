@@ -15,6 +15,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.ui.graphics.graphicsLayer
@@ -405,6 +407,19 @@ val brushOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                             modifier = Modifier
                                 .aspectRatio(bmp.width.toFloat() / bmp.height.toFloat())
                                 .clip(RoundedCornerShape(14.dp))
+                                .graphicsLayer(
+                                    scaleX = zoomScale,
+                                    scaleY = zoomScale,
+                                    translationX = panOffset.x,
+                                    translationY = panOffset.y
+                                )
+                                .pointerInput(Unit) {
+                                    detectTransformGestures { _, pan, zoom, _ ->
+                                        val newScale = (zoomScale * zoom).coerceIn(1f, 4f)
+                                        zoomScale = newScale
+                                        panOffset = if (newScale <= 1f) Offset.Zero else panOffset + pan
+                                    }
+                                }
                                 .pointerInput(bmp, activeTab) {
                                     detectTapGestures { offset ->
                                         if (activeTab == EditorTab.AUTO && !isProcessing) {
