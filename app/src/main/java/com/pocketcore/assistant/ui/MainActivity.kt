@@ -845,6 +845,7 @@ fun RemindersListView(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddReminderDialog(
     onDismiss: () -> Unit,
@@ -857,16 +858,17 @@ fun AddReminderDialog(
     var repeatInterval by remember { mutableStateOf("NONE") }
     val sdf = remember { SimpleDateFormat("EEE, MMM dd • hh:mm a", Locale.getDefault()) }
 
-    ScoutSheet(
-        title = "New Reminder",
-        onDismiss = onDismiss
+    ModalBottomSheet(
+        onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
                 .imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text("New Reminder", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             OutlinedTextField(
                 value = task,
                 onValueChange = { task = it },
@@ -951,10 +953,10 @@ fun AddReminderDialog(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf("NONE" to "Once", "DAILY" to "Daily", "WEEKLY" to "Weekly").forEach { (value, label) ->
-                        ScoutChip(
-                            text = label,
+                        FilterChip(
                             selected = repeatInterval == value,
-                            onClick = { repeatInterval = value }
+                            onClick = { repeatInterval = value },
+                            label = { Text(label, fontSize = 12.sp) }
                         )
                     }
                 }
@@ -1720,9 +1722,9 @@ fun AppSettingsView(
         // Inline AI Performance Profile Segmented Control
         item {
             var currentProfile by remember {
-                mutableStateOf(com.pocketcore.assistant.core.ai.AiResourceCoordinator.getProfile(context))
+                mutableStateOf(com.pocketcore.assistant.core.ai.AiResourceCoordinator.getSelectedProfile(context))
             }
-            val profiles = com.pocketcore.assistant.core.ai.AiResourceCoordinator.AiProfile.entries
+            val profiles = currentProfile.javaClass.enumConstants!!.toList()
             val profileIdx = profiles.indexOf(currentProfile).coerceAtLeast(0)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("AI Performance Profile", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
@@ -1731,7 +1733,7 @@ fun AppSettingsView(
                     selectedIndex = profileIdx,
                     onSelect = { idx ->
                         val chosen = profiles[idx]
-                        com.pocketcore.assistant.core.ai.AiResourceCoordinator.setProfile(context, chosen)
+                        com.pocketcore.assistant.core.ai.AiResourceCoordinator.setSelectedProfile(context, chosen)
                         currentProfile = chosen
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -2627,6 +2629,7 @@ fun AlarmsGroupView(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmEditorDialog(
     existing: com.pocketcore.assistant.data.entity.AlarmItemEntity?,
@@ -2653,11 +2656,20 @@ fun AlarmEditorDialog(
     }
 
     val suffix = if (groupName != null) " ($groupName)" else ""
-    ScoutSheet(
-        title = if (existing == null) "Add Alarm$suffix" else "Edit Alarm$suffix",
-        onDismiss = onDismiss
+    ModalBottomSheet(
+        onDismissRequest = onDismiss
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = if (existing == null) "Add Alarm$suffix" else "Edit Alarm$suffix",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Surface(
                 onClick = {
                     android.app.TimePickerDialog(
@@ -2818,7 +2830,7 @@ fun AiHubView(
                 ScoutSectionLabel("PHOTO & AI TOOLS")
                 ScoutStatusPill(
                     text = currentModelName ?: "No Model",
-                    active = currentModelName != null
+                    isActive = currentModelName != null
                 )
             }
         }
