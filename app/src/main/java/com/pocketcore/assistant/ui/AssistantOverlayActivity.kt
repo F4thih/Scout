@@ -339,33 +339,29 @@ fun OverlayBottomSheet(
                     }
 
                     IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.Gray)
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
 
                 // If result available, show animated feedback message
                 AnimatedVisibility(visible = resultState != null) {
                     resultState?.let { res ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (res.success) Color(0xFF1E3A2E) else Color(0xFF3E2325)
-                            )
+                        com.pocketcore.assistant.ui.components.ScoutResultBlock(
+                            label = if (res.success) "Done" else "Error",
+                            isError = !res.success
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
                                     imageVector = if (res.success) Icons.Default.CheckCircle else Icons.Default.Error,
-                                    contentDescription = null,
-                                    tint = if (res.success) Color(0xFF4CAF50) else Color(0xFFE57373)
+                                    contentDescription = if (res.success) "Success" else "Error",
+                                    tint = if (res.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = res.feedbackMessage,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -561,7 +557,7 @@ fun OverlayBottomSheet(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                 contentDescription = "Send",
-                                tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary else Color.Gray
+                                tint = if (inputText.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
