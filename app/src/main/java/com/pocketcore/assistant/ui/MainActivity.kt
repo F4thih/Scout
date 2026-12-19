@@ -71,6 +71,14 @@ class MainActivity : ComponentActivity() {
         com.pocketcore.assistant.core.ai.AiResourceCoordinator.unloadAllModels()
     }
 
+    private var launchIntentState by mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchIntentState = Intent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -81,14 +89,16 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        val autoTriggerSpeech = intent?.getBooleanExtra(EXTRA_TRIGGER_SPEECH_ON_START, false) == true
-        val initialTab = intent?.getIntExtra(EXTRA_OPEN_TAB, 0) ?: 0
-        val initialTool = intent?.getStringExtra(EXTRA_OPEN_TOOL)
-        val initialDocUri = intent?.getStringExtra(EXTRA_OPEN_DOCUMENT_URI)?.let {
-            try { android.net.Uri.parse(it) } catch (_: Exception) { null }
-        }
+        launchIntentState = intent
 
         setContent {
+            val activeIntent = launchIntentState ?: intent
+            val autoTriggerSpeech = activeIntent?.getBooleanExtra(EXTRA_TRIGGER_SPEECH_ON_START, false) == true
+            val initialTab = activeIntent?.getIntExtra(EXTRA_OPEN_TAB, 0) ?: 0
+            val initialTool = activeIntent?.getStringExtra(EXTRA_OPEN_TOOL)
+            val initialDocUri = activeIntent?.getStringExtra(EXTRA_OPEN_DOCUMENT_URI)?.let {
+                try { android.net.Uri.parse(it) } catch (_: Exception) { null }
+            }
             val uiState by viewModel.uiState.collectAsState()
             PocketCoreTheme(themeMode = uiState.themeMode) {
                 MainAssistantScreen(
@@ -134,8 +144,15 @@ fun MainAssistantScreen(
         }
     }
 
-    LaunchedEffect(initialTool) {
-        if (initialTool == "summarize_doc") {
+    LaunchedEffect(initialTab, initialTool, initialDocumentUri) {
+        selectedTab = initialTab
+        if (initialTool == "magic_eraser") {
+            showMagicEraserDialog = true
+        }
+        if (initialDocumentUri != null) {
+            activeDocumentUri = initialDocumentUri
+        }
+        if (initialTool == "summarize_doc" || initialTool == "pick_doc_overlay") {
             docPickerLauncher.launch(arrayOf("application/pdf", "text/*", "*/*"))
         }
     }
@@ -249,6 +266,7 @@ fun MainAssistantScreen(
                     onOpenDocPicker = { docPickerLauncher.launch(arrayOf("application/pdf", "text/*", "*/*")) }
                 )
                 2 -> RebuiltLibraryScreen(
+                    initialSubTab = if (initialTool == "notes") 1 else 0,
                     onOpenDocPicker = { docPickerLauncher.launch(arrayOf("application/pdf", "text/*", "*/*")) },
                     notesContent = {
                         NotesListView(
@@ -265,7 +283,7 @@ fun MainAssistantScreen(
                     }
                 )
                 3 -> {
-                    var toolsSubTab by remember { mutableStateOf(if (initialTool == "alarms") 1 else 0) } // 0=Reminders, 1=Alarms, 2=AI & Photo Tools
+                    var toolsSubTab by remember(initialTool) { mutableStateOf(if (initialTool == "alarms") 1 else 0) } // 0=Reminders, 1=Alarms, 2=AI & Photo Tools
                     Column(modifier = Modifier.fillMaxSize()) {
                         ScoutSegmented(
                             options = listOf("Reminders", "Alarms", "Photo & AI"),

@@ -416,9 +416,10 @@ private fun ChatEntry(
 @Composable
 fun RebuiltLibraryScreen(
     onOpenDocPicker: () -> Unit,
-    notesContent: @Composable () -> Unit
+    notesContent: @Composable () -> Unit,
+    initialSubTab: Int = 0
 ) {
-    var subTab by remember { mutableStateOf(0) } // 0 = Documents, 1 = Notes
+    var subTab by remember(initialSubTab) { mutableStateOf(initialSubTab) } // 0 = Documents, 1 = Notes
 
     Column(modifier = Modifier.fillMaxSize()) {
         ScoutSegmented(
