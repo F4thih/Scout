@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- CRITICAL REQUIREMENT: AIR-GAPPED PRIVACY - ZERO INTERNET PERMISSION DECLARED -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- Minimum required permissions for offline assistance & system hardware utilities -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -14,6 +16,10 @@
 
     <!-- Query installed applications for AppLauncherModule -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Local Image Cleaner (100% offline MediaStore scan) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <application
         android:name=".PocketCoreApp"
@@ -50,7 +56,6 @@
             android:exported="true"
             android:launchMode="singleInstance"
             android:excludeFromRecents="true"
-            android:noHistory="true"
             android:theme="@style/Theme.PocketCoreAssistant.Overlay">
 
             <!-- Physical button shortcut / Voice Assist remapping Intent filter -->
@@ -61,6 +66,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.VOICE_COMMAND" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Share / Open Document / Selected Text directly in Scout Overlay -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

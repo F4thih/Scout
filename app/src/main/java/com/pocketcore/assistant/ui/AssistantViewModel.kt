@@ -31,7 +31,9 @@ data class AssistantUiState(
     val lastResult: CommandResult? = null,
     val isListening: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val defaultInputMode: DefaultInputMode = DefaultInputMode.VOICE
+    val defaultInputMode: DefaultInputMode = DefaultInputMode.VOICE,
+    val aiStreamingText: String = "",
+    val isAiGenerating: Boolean = false
 )
 
 class AssistantViewModel(application: Application) : AndroidViewModel(application) {
@@ -122,13 +124,54 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         if (command.isBlank()) return
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isExecuting = true)
-            val result = dispatcher.dispatch(context, command)
             _uiState.value = _uiState.value.copy(
-                inputText = "",
-                isExecuting = false,
-                lastResult = result
+                isExecuting = true,
+                aiStreamingText = "",
+                isAiGenerating = false
             )
+            val result = dispatcher.dispatch(context, command)
+
+            if (!result.success &&
+                com.pocketcore.assistant.core.llm.LocalLlmManager.getModelPath(context) != null &&
+                com.pocketcore.assistant.core.llm.LocalLlmManager.isAiFallbackEnabled(context)
+            ) {
+                _uiState.value = _uiState.value.copy(
+                    inputText = "",
+                    isExecuting = false,
+                    lastResult = null,
+                    isAiGenerating = true,
+                    aiStreamingText = ""
+                )
+                val prompt = "You are Scout, a helpful offline assistant. Answer concisely.\nUser: $command\nAssistant:"
+                com.pocketcore.assistant.core.llm.LocalLlmManager.generateStream(
+                    context = context,
+                    prompt = prompt,
+                    scope = viewModelScope,
+                    onPartial = { token ->
+                        _uiState.value = _uiState.value.copy(
+                            aiStreamingText = _uiState.value.aiStreamingText + token
+                        )
+                    },
+                    onComplete = {
+                        _uiState.value = _uiState.value.copy(isAiGenerating = false)
+                    },
+                    onError = { err ->
+                        _uiState.value = _uiState.value.copy(
+                            isAiGenerating = false,
+                            lastResult = CommandResult(
+                                success = false,
+                                feedbackMessage = err
+                            )
+                        )
+                    }
+                )
+            } else {
+                _uiState.value = _uiState.value.copy(
+                    inputText = "",
+                    isExecuting = false,
+                    lastResult = result
+                )
+            }
 
             // Log command locally
             db.commandLogDao().insertLog(
@@ -139,6 +182,11 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             )
         }
+    }
+
+    fun stopAiGeneration() {
+        com.pocketcore.assistant.core.llm.LocalLlmManager.stopGeneration()
+        _uiState.value = _uiState.value.copy(isAiGenerating = false)
     }
 
     fun deleteNote(note: NoteEntity) {

@@ -13,8 +13,8 @@ android {
         applicationId = "com.pocketcore.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0-llm"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -72,6 +72,15 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
+
+    // Offline Local LLM (MediaPipe GenAI)
+    implementation("com.google.mediapipe:tasks-genai:0.10.22")
+
+    // Offline PDF Text Extraction & ONNX Runtime Mobile (LaMa Inpainting)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    // Bundled Offline OCR (ML Kit Text Recognition - no network download)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 
     // Room Database (Air-gapped local storage)
     implementation(libs.androidx.room.runtime)
