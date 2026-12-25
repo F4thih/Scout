@@ -4,14 +4,16 @@
 
 ---
 
-## Recommended Download
+## Which Download Should I Choose?
 
-- **Main Download (Recommended):** `scout-v1.4.0-llm-universal-release.apk` (**177.17 MB**) — Works on both 64-bit (ARM64) and 32-bit (ARMv7) Android phones.
+- **Standard Edition (Recommended for most users):** `scout-v1.4.0-llm-universal-release.apk` (**177.17 MB**) — Smaller download; import AI models later in Settings.
   - SHA-256: `fd4b4d61c6c5081d98fa8081ae02c27c5dfd05971c6c454e64d693c85e108bba`
-- **ARM64 Only (Smaller):** `scout-v1.4.0-llm-arm64-v8a-release.apk` (**62.28 MB**)
-  - SHA-256: `c0365726bd9d5927909d0d24ba82e5a3350c778eaa88b8b18f375675e7f03184`
-- **ARMv7 Only (Older 32-bit phones):** `scout-v1.4.0-llm-armeabi-v7a-release.apk` (**49.09 MB**)
-  - SHA-256: `c943e9b508c123a7a9717a5dcb96101bfc07aa812212d33bd91e3b26317d5569`
+- **Full All-in-One Edition:** `scout-v1.4.0-llm-full-universal-release.apk` (**947.13 MB**) — Everything pre-bundled (Gemma 3 1B + LaMa + MobileSAM included; requires ~2.5 GB free phone storage).
+  - SHA-256: `9f1e2fbd65e65839c9eb2274c423e4bad9177938a24d7579ce8e8c04b33a0c52`
+
+Both APKs work on 64-bit (ARM64) and 32-bit (ARMv7) Android phones.
+
+---
 
 ## What's New in v1.4.0-llm
 
