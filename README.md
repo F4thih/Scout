@@ -8,11 +8,14 @@
 
 | Build | Recommended For | Size | SHA-256 |
 |---|---|---|---|
-| **`scout-v1.4.0-llm-universal-release.apk`** *(Main Download)* | **Everyone** (supports both 64-bit ARM64 & 32-bit ARMv7 phones) | **177.17 MB** | `fd4b4d61c6c5081d98fa8081ae02c27c5dfd05971c6c454e64d693c85e108bba` |
-| `scout-v1.4.0-llm-arm64-v8a-release.apk` | Modern 64-bit Android phones (smaller download) | **62.28 MB** | `c0365726bd9d5927909d0d24ba82e5a3350c778eaa88b8b18f375675e7f03184` |
-| `scout-v1.4.0-llm-armeabi-v7a-release.apk` | Older 32-bit Android phones | **49.09 MB** | `c943e9b508c123a7a9717a5dcb96101bfc07aa812212d33bd91e3b26317d5569` |
+| **`scout-v1.4.0-llm-universal-release.apk`** *(Standard — Main Download)* | **Most users** (ARM64 & ARMv7; import AI models later) | **177.17 MB** | `fd4b4d61c6c5081d98fa8081ae02c27c5dfd05971c6c454e64d693c85e108bba` |
+| **`scout-v1.4.0-llm-full-universal-release.apk`** *(Full All-in-One)* | **Everything pre-bundled** (Gemma + LaMa + MobileSAM; needs ~2.5 GB free space) | **947.13 MB** | `9f1e2fbd65e65839c9eb2274c423e4bad9177938a24d7579ce8e8c04b33a0c52` |
+| `scout-v1.4.0-llm-arm64-v8a-release.apk` *(Standard)* | Modern 64-bit Android phones only | **62.28 MB** | `c0365726bd9d5927909d0d24ba82e5a3350c778eaa88b8b18f375675e7f03184` |
+| `scout-v1.4.0-llm-armeabi-v7a-release.apk` *(Standard)* | Older 32-bit Android phones only | **49.09 MB** | `c943e9b508c123a7a9717a5dcb96101bfc07aa812212d33bd91e3b26317d5569` |
 
-> **Not sure which one to pick?** Download **`scout-v1.4.0-llm-universal-release.apk`**.
+> **Not sure which one to pick?** Download **`scout-v1.4.0-llm-universal-release.apk`** (or the **Full** APK if you want all AI models pre-installed).
+
+Download from the [GitHub Releases](https://github.com/F4thih/Scout/releases/latest) page.
 
 ### Why is the APK larger now?
 Scout bundles native C++ engines for **MediaPipe GenAI** (local LLM), **ONNX Runtime** (LaMa inpainting & MobileSAM segmentation), and **ML Kit Text Recognition** (offline OCR for scanned PDFs). The Universal APK includes native libraries for multiple CPU architectures so it works out of the box on almost any Android phone; the ARM64 and ARMv7 builds include only one architecture each to save space.
@@ -82,4 +85,51 @@ AI models are **not** bundled inside the APK. Download the models below on your 
   3. Tap any object on the photo to select it, or tap **Find All**, then tap **Erase Selected**.
 
 ### AI Performance Profiles
-In **Settings → AI & Device → AI Performance Profile**, choose **Auto**, **Lite** (recommended for 3–4 GB RAM Phones), **Balanced**, or **Advanced**.
+In **Settings → AI & Device → AI Performance Profile**, choose **Auto**, **Lite** (recommended for 3–4 GB RAM phones like Moto G05), **Balanced**, or **Advanced**.
+
+---
+
+## Privacy & Permissions
+
+- **Zero `INTERNET` permission**: Scout cannot send or receive data over the network.
+- **Local Encryption**: Notes, reminders, and PINs are stored locally in Room SQLite with **AES-256-GCM** encryption backed by Android KeyStore.
+- **Why permissions are requested**:
+  - **Alarms & Notifications**: Schedule offline reminders and full-screen alarms.
+  - **Microphone (optional)**: Offline speech recognition when you tap the mic button.
+  - **Storage / Document Picker (SAF)**: Open only the files and photos you explicitly pick.
+
+---
+
+## Known Limitations
+
+- Local LLM inference on 3–4 GB RAM phones runs on CPU and can take several seconds per response; models auto-unload after 2 minutes of inactivity to keep your phone responsive.
+- The **Full All-in-One** APK (~947 MB) extracts bundled models to app storage on first launch and requires ~2.5 GB of free storage.
+
+---
+
+## Build from Source (Developers)
+
+1. Install **JDK 17** and Android SDK (compileSdk 35, minSdk 26).
+2. Clone the repository:
+   ```bash
+   git clone https://github.com/F4thih/Scout.git
+   cd Scout
+   ```
+3. Build the Standard APKs:
+   ```bash
+   ./gradlew assembleStandardRelease
+   ```
+4. Run unit tests:
+   ```bash
+   ./gradlew testStandardDebugUnitTest
+   ```
+
+*(To build the Full Edition locally, place the 4 model files in `app/src/full/assets/bundled_models/` and run `./gradlew assembleFullRelease`.)*
+
+---
+
+## Contributing & License
+
+- Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [SECURITY.md](SECURITY.md).
+- Scout's source code is licensed under the **MIT License** ([LICENSE](LICENSE)).
+- Third-party libraries and AI model licenses (including proprietary offline Google ML Kit Text Recognition and Gemma Terms of Use) are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
