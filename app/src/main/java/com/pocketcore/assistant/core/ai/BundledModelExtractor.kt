@@ -4,11 +4,19 @@ import android.content.Context
 import java.io.File
 
 object BundledModelExtractor {
-    private val modelTargets = mapOf(
-        "gemma3-1b-it-int4.task" to "llm_models",
-        "lama_fp32.onnx" to "inpaint_models",
-        "mobile_sam_image_encoder.onnx" to "seg_models",
-        "sam_mask_decoder_single.onnx" to "seg_models"
+    private const val PREFS_NAME = "scout_prefs"
+
+    private data class BundledModelSpec(
+        val fileName: String,
+        val targetSubDir: String,
+        val prefKey: String
+    )
+
+    private val modelSpecs = listOf(
+        BundledModelSpec("gemma3-1b-it-int4.task", "llm_models", "local_llm_model_path"),
+        BundledModelSpec("lama_fp32.onnx", "inpaint_models", "local_inpaint_model_path"),
+        BundledModelSpec("mobile_sam_image_encoder.onnx", "seg_models", "local_seg_encoder_path"),
+        BundledModelSpec("sam_mask_decoder_single.onnx", "seg_models", "local_seg_decoder_path")
     )
 
     fun extractIfNeeded(context: Context) {
@@ -19,24 +27,34 @@ object BundledModelExtractor {
         }
         if (assetFiles.isEmpty()) return
 
-        for ((fileName, targetSubDir) in modelTargets) {
-            if (!assetFiles.contains(fileName)) continue
-            val outDir = File(context.filesDir, targetSubDir)
-            if (!outDir.exists()) outDir.mkdirs()
-            val outFile = File(outDir, fileName)
-            if (outFile.exists() && outFile.length() > 0L) continue
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-            val tmpFile = File(outDir, "$fileName.tmp")
-            try {
-                context.assets.open("bundled_models/$fileName").use { input ->
-                    tmpFile.outputStream().use { output ->
-                        input.copyTo(output, bufferSize = 64 * 1024)
+        for (spec in modelSpecs) {
+            if (!assetFiles.contains(spec.fileName)) continue
+            val outDir = File(context.filesDir, spec.targetSubDir)
+            if (!outDir.exists()) outDir.mkdirs()
+            val outFile = File(outDir, spec.fileName)
+
+            if (!outFile.exists() || outFile.length() == 0L) {
+                val tmpFile = File(outDir, "${spec.fileName}.tmp")
+                try {
+                    context.assets.open("bundled_models/${spec.fileName}").use { input ->
+                        tmpFile.outputStream().use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                        }
                     }
+                    if (outFile.exists()) outFile.delete()
+                    tmpFile.renameTo(outFile)
+                } catch (_: Exception) {
+                    if (tmpFile.exists()) tmpFile.delete()
                 }
-                if (outFile.exists()) outFile.delete()
-                tmpFile.renameTo(outFile)
-            } catch (_: Exception) {
-                if (tmpFile.exists()) tmpFile.delete()
+            }
+
+            if (outFile.exists() && outFile.length() > 0L) {
+                val existing = prefs.getString(spec.prefKey, null)
+                if (existing.isNullOrBlank() || !File(existing).exists()) {
+                    prefs.edit().putString(spec.prefKey, outFile.absolutePath).apply()
+                }
             }
         }
     }
