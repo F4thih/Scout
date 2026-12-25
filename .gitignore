@@ -54,3 +54,6 @@ Thumbs.db
 
 # Temporary archives
 *.zip
+
+# Bundled full-edition AI models (too large for git)
+app/src/full/assets/bundled_models/

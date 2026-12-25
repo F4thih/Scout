@@ -49,6 +49,18 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+        }
+        create("full") {
+            dimension = "edition"
+        }
+    }
+    androidResources {
+        noCompress += listOf("task", "onnx")
+    }
     splits {
         abi {
             isEnable = true
@@ -61,7 +73,8 @@ android {
         outputs.all {
             val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
             val abi = output?.getFilter(com.android.build.OutputFile.ABI) ?: "universal"
-            output?.outputFileName = "scout-v${defaultConfig.versionName}-${abi}-${buildType.name}.apk"
+            val edition = flavorName
+            output?.outputFileName = "scout-v${defaultConfig.versionName}-${edition}-${abi}-${buildType.name}.apk"
         }
     }
     packaging {

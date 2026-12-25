@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity() {
         }
 
         launchIntentState = intent
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            com.pocketcore.assistant.core.ai.BundledModelExtractor.extractIfNeeded(applicationContext)
+        }
 
         setContent {
             val activeIntent = launchIntentState ?: intent
