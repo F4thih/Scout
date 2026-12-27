@@ -623,6 +623,21 @@ fun OverlayBottomSheet(
                                 shape = CircleShape
                             )
                         }
+                        if (com.pocketcore.assistant.service.ScoutAccessibilityService.isEnabled()) {
+                            AssistChip(
+                                onClick = {
+                                    val screenText = com.pocketcore.assistant.service.ScoutAccessibilityService.captureVisibleScreenText()
+                                    if (screenText.isNotBlank()) {
+                                        selectedText = screenText
+                                        showContextPanel = true
+                                    } else {
+                                        Toast.makeText(context, "No readable text found on screen.", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                label = { Text("Read Screen", fontSize = 11.sp) },
+                                shape = CircleShape
+                            )
+                        }
                     }
                 }
 

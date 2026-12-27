@@ -95,6 +95,20 @@
             </intent-filter>
         </service>
 
+        <!-- Opt-in, on-demand AccessibilityService for reading active screen text -->
+        <service
+            android:name=".service.ScoutAccessibilityService"
+            android:exported="true"
+            android:label="Scout Screen Context"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/scout_accessibility_service" />
+        </service>
+
         <!-- Broadcast Receiver for Scheduled Exact Local Alarms/Reminders -->
         <receiver
             android:name=".receiver.AlarmReceiver"
