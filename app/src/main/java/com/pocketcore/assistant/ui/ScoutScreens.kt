@@ -221,13 +221,18 @@ fun RebuiltAiStudioScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Status row
+        val isExtractingModels by com.pocketcore.assistant.core.ai.BundledModelExtractor.isExtracting.collectAsState()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             ScoutStatusPill(
-                text = modelName?.substringBefore(".")?.take(16) ?: "No Model",
+                text = when {
+                    isExtractingModels -> "Preparing models..."
+                    modelName != null -> modelName.substringBefore(".").take(16)
+                    else -> "No Model"
+                },
                 isActive = modelName != null
             )
             IconButton(onClick = onOpenSettings) {
@@ -296,8 +301,9 @@ fun RebuiltAiStudioScreen(
         // Quick chips
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { ScoutChip(text = "Summarize Doc", onClick = onOpenDocPicker) }
-            item { ScoutChip(text = "Explain", onClick = { sendChat("Explain quantum computing in simple terms.") }) }
-            item { ScoutChip(text = "Key Points", onClick = { sendChat("Give me 3 productivity tips for today.") }) }
+            item { ScoutChip(text = "Draft Reply", onClick = { questionText = "Help me write a clear, polite reply to:\n" }) }
+            item { ScoutChip(text = "Action Plan", onClick = { questionText = "Break this goal into step-by-step action items:\n" }) }
+            item { ScoutChip(text = "Proofread", onClick = { questionText = "Proofread and improve the clarity of:\n" }) }
         }
 
         // Input

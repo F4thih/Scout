@@ -64,6 +64,14 @@ class AssistantOverlayActivity : ComponentActivity(), TextToSpeech.OnInitListene
     private var isTtsReady = false
     private val dispatcher = CommandDispatcher()
 
+    private var launchIntentState by mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchIntentState = Intent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -74,20 +82,27 @@ class AssistantOverlayActivity : ComponentActivity(), TextToSpeech.OnInitListene
             // TTS unavailable, fallback to visual feedback
         }
 
-        val sharedUri: android.net.Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent?.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent?.getParcelableExtra(Intent.EXTRA_STREAM)
-        } ?: intent?.data
-
-        val processText = intent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
-            ?: intent?.getStringExtra(Intent.EXTRA_TEXT)
+        launchIntentState = intent
 
         setContent {
+            val activeIntent = launchIntentState ?: intent
+            val sharedUri: android.net.Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                activeIntent?.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                activeIntent?.getParcelableExtra(Intent.EXTRA_STREAM)
+            } ?: activeIntent?.data
+
+            val sharedMimeType = activeIntent?.type
+                ?: sharedUri?.let { contentResolver.getType(it) }
+
+            val processText = activeIntent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+                ?: activeIntent?.getStringExtra(Intent.EXTRA_TEXT)
+
             PocketCoreTheme {
                 OverlayBottomSheet(
                     initialSharedUri = sharedUri,
+                    initialSharedMimeType = sharedMimeType,
                     initialSelectedText = processText,
                     onExecuteCommand = { input, onResult ->
                         executeAndRespond(input, onResult)
@@ -155,6 +170,7 @@ class AssistantOverlayActivity : ComponentActivity(), TextToSpeech.OnInitListene
 @Composable
 fun OverlayBottomSheet(
     initialSharedUri: android.net.Uri? = null,
+    initialSharedMimeType: String? = null,
     initialSelectedText: String? = null,
     onExecuteCommand: (String, (CommandResult) -> Unit) -> Unit,
     onDismiss: () -> Unit
@@ -169,16 +185,34 @@ fun OverlayBottomSheet(
     var isExecuting by remember { mutableStateOf(false) }
     var resultState by remember { mutableStateOf<CommandResult?>(null) }
 
-    // Contextual Document / Selection AI state inside the overlay
-    var activeDoc by remember { mutableStateOf<com.pocketcore.assistant.core.doc.ParsedDocument?>(null) }
-    var selectedText by remember { mutableStateOf(initialSelectedText ?: "") }
+    // Contextual Document / Selection / Image AI state inside the overlay
+    val inAppDoc = remember { com.pocketcore.assistant.core.ai.ScoutContextEngine.currentContext.document }
+    var activeDoc by remember(initialSharedUri) { mutableStateOf<com.pocketcore.assistant.core.doc.ParsedDocument?>(inAppDoc) }
+    var sharedImageUri by remember(initialSharedUri) { mutableStateOf<android.net.Uri?>(null) }
+    var contextLoadError by remember(initialSharedUri) { mutableStateOf<String?>(null) }
+    var selectedText by remember(initialSelectedText) { mutableStateOf(initialSelectedText ?: "") }
     var aiStreamingText by remember { mutableStateOf("") }
     var isAiRunning by remember { mutableStateOf(false) }
+    var showContextPanel by remember(initialSharedUri, initialSelectedText) { mutableStateOf(true) }
 
-    LaunchedEffect(initialSharedUri) {
+    LaunchedEffect(initialSharedUri, initialSharedMimeType) {
         if (initialSharedUri != null) {
-            com.pocketcore.assistant.core.doc.DocumentParser.parseDocument(context, initialSharedUri)
-                .onSuccess { doc -> activeDoc = doc }
+            val isImage = initialSharedMimeType?.startsWith("image/") == true
+            if (isImage) {
+                sharedImageUri = initialSharedUri
+                activeDoc = null
+                contextLoadError = null
+            } else {
+                sharedImageUri = null
+                com.pocketcore.assistant.core.doc.DocumentParser.parseDocument(context, initialSharedUri)
+                    .onSuccess { doc ->
+                        activeDoc = doc
+                        contextLoadError = null
+                    }
+                    .onFailure { err ->
+                        contextLoadError = err.message ?: "Could not read shared file."
+                    }
+            }
         }
     }
 
@@ -215,10 +249,13 @@ fun OverlayBottomSheet(
             selectedText.isNotBlank() -> selectedText.take(1200)
             else -> return
         }
+        val priorContext = if (aiStreamingText.isNotBlank() && question != null) {
+            "\n\nPrevious answer:\n${aiStreamingText.take(400)}"
+        } else ""
         aiStreamingText = ""
         isAiRunning = true
         val prompt = if (question != null) {
-            "Answer using ONLY the excerpts. Cite [Page N].\n\n$snippet\n\nQuestion: $question\nAnswer:"
+            "Answer using ONLY the excerpts. Cite [Page N] when applicable.\n\n$snippet$priorContext\n\nQuestion: $question\nAnswer:"
         } else {
             "$instruction\n\n$snippet\n\nResponse:"
         }
@@ -369,61 +406,150 @@ fun OverlayBottomSheet(
                     }
                 }
 
-                // Contextual Document / Selection AI Panel matching Reference 3x2 Grid
-                if (activeDoc != null || selectedText.isNotBlank()) {
+                // Dynamic Context-Aware Smart Action Menu
+                if (showContextPanel && (activeDoc != null || selectedText.isNotBlank() || sharedImageUri != null || contextLoadError != null)) {
                     var docQuestion by remember { mutableStateOf("") }
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                activeDoc?.let { "${it.title} (${it.totalPages}p)" } ?: "Selected Text",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { runOverlayDocAi("Provide a quick 3-bullet summary:") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                                    Text("Quick Summary", fontSize = 10.sp, maxLines = 1)
-                                }
-                                OutlinedButton(onClick = { runOverlayDocAi("Extract the key points:") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                                    Text("Key Points", fontSize = 10.sp, maxLines = 1)
-                                }
-                                OutlinedButton(onClick = { runOverlayDocAi("Explain this clearly:") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                                    Text("Explain This", fontSize = 10.sp, maxLines = 1)
-                                }
-                            }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { runOverlayDocAi("Simplify the language:") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                                    Text("Simplify This", fontSize = 10.sp, maxLines = 1)
-                                }
-                                OutlinedButton(onClick = { runOverlayDocAi("List important questions and answers:") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                                    Text("Important Qs", fontSize = 10.sp, maxLines = 1)
-                                }
-                                OutlinedButton(onClick = { runOverlayDocAi("Extract important facts, dates & names:") }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
-                                    Text("Key Facts", fontSize = 10.sp, maxLines = 1)
-                                }
-                            }
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(
-                                    value = docQuestion,
-                                    onValueChange = { docQuestion = it },
-                                    placeholder = { Text("Ask about this document...", fontSize = 12.sp) },
-                                    modifier = Modifier.weight(1f),
-                                    singleLine = true,
-                                    shape = CircleShape
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = when {
+                                        contextLoadError != null -> "Unsupported or unreadable file"
+                                        activeDoc != null -> "PDF attached · ${activeDoc!!.title} (${activeDoc!!.totalPages}p)"
+                                        sharedImageUri != null -> "Image attached"
+                                        else -> "Selected text (${selectedText.length} chars)"
+                                    },
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = if (contextLoadError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = {
-                                        val q = docQuestion
-                                        docQuestion = ""
-                                        runOverlayDocAi("", question = q)
-                                    },
-                                    enabled = docQuestion.isNotBlank() && !isAiRunning
+                                    onClick = { showContextPanel = false },
+                                    modifier = Modifier.size(28.dp)
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Ask", tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Icons.Default.Close, contentDescription = "Dismiss menu", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+
+                            if (contextLoadError != null) {
+                                Text(
+                                    text = contextLoadError!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedButton(onClick = { docPicker.launch(arrayOf("application/pdf", "text/*", "*/*")) }) {
+                                    Text("Pick Supported Document", fontSize = 12.sp)
+                                }
+                            } else if (sharedImageUri != null && selectedText.isBlank()) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            isAiRunning = true
+                                            aiStreamingText = "Running offline OCR on image..."
+                                            scope.launch {
+                                                val ocrText = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    try {
+                                                        val inputImage = com.google.mlkit.vision.common.InputImage.fromFilePath(context, sharedImageUri!!)
+                                                        val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(
+                                                            com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS
+                                                        )
+                                                        val task = recognizer.process(inputImage)
+                                                        com.google.android.gms.tasks.Tasks.await(task).text
+                                                    } catch (e: Exception) {
+                                                        ""
+                                                    }
+                                                }
+                                                isAiRunning = false
+                                                if (ocrText.isNotBlank()) {
+                                                    selectedText = ocrText
+                                                    aiStreamingText = "Extracted text:\n\n$ocrText"
+                                                } else {
+                                                    aiStreamingText = "No readable text found in this image. You can still open it in Magic Eraser."
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Extract Text (OCR)", fontSize = 12.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val openIntent = Intent(context, MainActivity::class.java).apply {
+                                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                                putExtra(MainActivity.EXTRA_OPEN_TAB, 3)
+                                                putExtra(MainActivity.EXTRA_OPEN_TOOL, "magic_eraser")
+                                            }
+                                            context.startActivity(openIntent)
+                                            onDismiss()
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Magic Eraser", fontSize = 12.sp)
+                                    }
+                                }
+                            } else {
+                                val smartActions = if (activeDoc != null) {
+                                    listOf(
+                                        "Quick Summary" to "Provide a quick 3-bullet summary:",
+                                        "Key Points" to "Extract the key points:",
+                                        "Explain Simply" to "Explain this document in simple terms:",
+                                        "Important Dates" to "Extract all important dates and deadlines:",
+                                        "Action Items" to "Find and list all action items:",
+                                        "Generate Qs" to "Generate 4 study or review questions with brief answers:"
+                                    )
+                                } else {
+                                    listOf(
+                                        "Explain" to "Explain this clearly:",
+                                        "Simplify" to "Simplify the language:",
+                                        "Summarise" to "Summarize this concisely:",
+                                        "Rewrite" to "Rewrite and polish this clearly:",
+                                        "Translate" to "Translate this to clear English (or explain the language if already English):",
+                                        "Key Info" to "Extract key facts, names, and dates:"
+                                    )
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    smartActions.take(3).forEach { (label, prompt) ->
+                                        OutlinedButton(onClick = { runOverlayDocAi(prompt) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
+                                            Text(label, fontSize = 12.sp, maxLines = 1)
+                                        }
+                                    }
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    smartActions.drop(3).take(3).forEach { (label, prompt) ->
+                                        OutlinedButton(onClick = { runOverlayDocAi(prompt) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) {
+                                            Text(label, fontSize = 12.sp, maxLines = 1)
+                                        }
+                                    }
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedTextField(
+                                        value = docQuestion,
+                                        onValueChange = { docQuestion = it },
+                                        placeholder = { Text(if (activeDoc != null) "Ask about this document..." else "Ask a follow-up...", fontSize = 12.sp) },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true,
+                                        shape = CircleShape
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            val q = docQuestion
+                                            docQuestion = ""
+                                            runOverlayDocAi("", question = q)
+                                        },
+                                        enabled = docQuestion.isNotBlank() && !isAiRunning
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Ask", tint = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             }
                             if (isAiRunning || aiStreamingText.isNotBlank()) {
@@ -431,19 +557,19 @@ fun OverlayBottomSheet(
                                     text = MarkdownFormatter.toAnnotatedString(aiStreamingText.ifEmpty { "Analyzing..." }),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 8
+                                    maxLines = 10
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (isAiRunning) {
                                         TextButton(onClick = {
                                             com.pocketcore.assistant.core.llm.LocalLlmManager.stopGeneration()
                                             isAiRunning = false
-                                        }) { Text("Stop", color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+                                        }) { Text("Stop", color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                                     } else {
                                         TextButton(onClick = {
                                             clipboard.setText(androidx.compose.ui.text.AnnotatedString(MarkdownFormatter.toPlainText(aiStreamingText)))
                                             Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
-                                        }) { Text("Copy", fontSize = 11.sp) }
+                                        }) { Text("Copy", fontSize = 12.sp) }
                                     }
                                 }
                             }

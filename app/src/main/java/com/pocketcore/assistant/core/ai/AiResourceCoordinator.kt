@@ -77,10 +77,12 @@ object AiResourceCoordinator {
     fun prepareForTextLlm(context: Context): Boolean {
         if (isThermallyThrottled(context) || isLowMemory(context)) {
             InpaintingModelManager.unloadModel()
+            ObjectSegmentationManager.unloadModels()
             System.gc()
         }
         if (resolveEffectiveProfile(context) != PerformanceProfile.ADVANCED) {
             InpaintingModelManager.unloadModel()
+            ObjectSegmentationManager.unloadModels()
         }
         return !isLowMemory(context)
     }
@@ -99,5 +101,6 @@ object AiResourceCoordinator {
     fun unloadAllModels() {
         LocalLlmManager.unloadModel()
         InpaintingModelManager.unloadModel()
+        ObjectSegmentationManager.unloadModels()
     }
 }

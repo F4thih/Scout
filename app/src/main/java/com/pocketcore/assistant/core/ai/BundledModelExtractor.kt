@@ -1,10 +1,15 @@
 package com.pocketcore.assistant.core.ai
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 
 object BundledModelExtractor {
     private const val PREFS_NAME = "scout_prefs"
+    private val _isExtracting = MutableStateFlow(false)
+    val isExtracting: StateFlow<Boolean> = _isExtracting.asStateFlow()
 
     private data class BundledModelSpec(
         val fileName: String,
@@ -28,8 +33,9 @@ object BundledModelExtractor {
         if (assetFiles.isEmpty()) return
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-        for (spec in modelSpecs) {
+        _isExtracting.value = true
+        try {
+            for (spec in modelSpecs) {
             if (!assetFiles.contains(spec.fileName)) continue
             val outDir = File(context.filesDir, spec.targetSubDir)
             if (!outDir.exists()) outDir.mkdirs()
@@ -56,6 +62,9 @@ object BundledModelExtractor {
                     prefs.edit().putString(spec.prefKey, outFile.absolutePath).apply()
                 }
             }
+        }
+        } finally {
+            _isExtracting.value = false
         }
     }
 }

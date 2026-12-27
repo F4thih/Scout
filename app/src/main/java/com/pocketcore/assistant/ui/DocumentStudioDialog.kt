@@ -80,7 +80,7 @@ fun DocumentStudioDialog(
                 "csv", "xlsx" -> ScoutContextType.DATA_OPEN
                 else -> ScoutContextType.DOCX_OPEN
             }
-            ScoutContextEngine.updateContext(ScoutContext(ctxType, doc.title, doc.fullTextPreview.take(300)))
+            ScoutContextEngine.updateContext(ScoutContext(ctxType, doc.title, doc.fullTextPreview.take(300), document = doc))
         }.onFailure { err ->
             parseError = err.message ?: "Failed to open document."
         }
@@ -190,7 +190,8 @@ fun DocumentStudioDialog(
         isAiRunning = true
         val relevant = DocumentParser.retrieveRelevantChunks(doc, question, topK = 3)
         val contextText = relevant.joinToString("\n\n") { "[Page ${it.pageNumber}]\n${it.text}" }
-        val prompt = "Answer the question using ONLY the provided document excerpts. Cite page numbers. If the answer is not in the excerpts, say so clearly.\n\nExcerpts:\n$contextText\n\nQuestion: $question\nAnswer:"
+        val priorContext = if (aiResult.isNotBlank()) "\n\nPrevious answer:\n${aiResult.take(500)}" else ""
+        val prompt = "Answer the question using ONLY the provided document excerpts. Cite page numbers. If the answer is not in the excerpts, say so clearly.\n\nExcerpts:\n$contextText$priorContext\n\nQuestion: $question\nAnswer:"
 
         LocalLlmManager.generateStream(
             context = context,

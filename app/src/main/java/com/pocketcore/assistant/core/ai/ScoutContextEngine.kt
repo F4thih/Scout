@@ -13,7 +13,8 @@ enum class ScoutContextType {
 data class ScoutContext(
     val type: ScoutContextType = ScoutContextType.NONE,
     val title: String = "",
-    val snippet: String = ""
+    val snippet: String = "",
+    val document: com.pocketcore.assistant.core.doc.ParsedDocument? = null
 )
 
 data class ContextualAction(
